@@ -1,0 +1,15 @@
+{
+  "name": "mindverse",
+  "version": "1.0.0",
+  "description": "Mindverse — tu gimnasio intelectual",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server/server.js",
+    "build:single": "node scripts/build-single.js",
+    "check:topics": "node scripts/check-topics.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
