@@ -187,6 +187,9 @@
     $('#tTitle').textContent = t.title;
     $('#tHook').textContent = t.hook || '';
     $('#tHook').hidden = !t.hook;
+    // Introducción recortada a 5 líneas; el botón aparece solo si el texto no cabe
+    $('#tHook').classList.add('clamped');
+    requestAnimationFrame(() => { const h = $('#tHook'); $('#tHookMore').hidden = !t.hook || h.scrollHeight <= h.clientHeight + 2; });
     $('#tSource').innerHTML = t.wiki?.url
       ? `Introducción basada en <a href="${esc(t.wiki.url)}" target="_blank" rel="noopener">Wikipedia: ${esc(t.wiki.title)}</a> (fuente de consulta inicial, no académica).`
       : t.origin === 'ai' ? 'Introducción generada por IA. Verifícala durante tu investigación.' : '';
@@ -194,8 +197,9 @@
     $('#tGuides').innerHTML = t.guides.map((g) => `<li>${esc(g)}</li>`).join('');
     $('#tLearn').textContent = t.learn || '';
     $('#startBtn').textContent = `Empezar ${store.get().settings.minutes} minutos`;
-    $('#startBtn').focus();
+    scrollTo(0, 0); $('#startBtn').focus({ preventScroll: true });
   }
+  $('#tHookMore').addEventListener('click', () => { $('#tHook').classList.remove('clamped'); $('#tHookMore').hidden = true; });
   $('#surpriseBtn').addEventListener('click', () => surprise());
   // «Explorar otro tema» desde el inicio: fuerza una disciplina aún no explorada (o la menos explorada)
   $('#exploreBtn').addEventListener('click', () => {
