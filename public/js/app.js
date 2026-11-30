@@ -53,7 +53,7 @@
     const pref = store.get().settings.theme;
     const dark = pref === 'dark' || (pref === 'auto' && !matchMedia('(prefers-color-scheme: light)').matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    $('meta[name="theme-color"]').content = dark ? '#1C1F2E' : '#F6F6F1';
+    $('meta[name="theme-color"]').content = dark ? '#0F1115' : '#FAF9F6';
   }
   matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyTheme);
 
@@ -88,6 +88,14 @@
   const clearDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch { /* nada */ } };
   const loadDraft = () => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch { return null; } };
 
+  // Estado vacío con ícono (los textos son fijos, no vienen de la usuaria)
+  const EMPTY_ICONS = {
+    book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21a2 2 0 0 1 2-2h13"/>',
+    search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+    words: '<path d="M4 7V5h12v2M10 5v14M7 19h6M15 12h6M18 12v7"/>',
+  };
+  const emptyState = (icon, text) => `<div class="empty-state"><svg viewBox="0 0 24 24" aria-hidden="true">${EMPTY_ICONS[icon]}</svg><p>${text}</p></div>`;
+
   // ---------- INICIO ----------
   function renderHome() {
     const s = store.get();
@@ -112,7 +120,7 @@
       `<span class="star ${fams[k] ? 'on' : ''}" style="--c:${f.color}" title="${fams[k] || 0} sesión(es)"><i></i>${esc(f.name)}</span>`).join('');
     $('#recentList').innerHTML = s.sessions.slice(0, 6).map((x) => `
       <li><button data-open="${x.id}" style="--c:${MV.fam(x.family).color}"><span class="dot"></span><span>${esc(x.title)}</span><small>${fmtDate(x.date, { day: 'numeric', month: 'short' })}</small></button></li>`).join('')
-      || '<li class="empty">Aún no hay aprendizajes. Tu primer tema está a un clic.</li>';
+      || `<li>${emptyState('book', 'Aún no hay aprendizajes. Tu primer tema está a un clic.')}</li>`;
 
     const draft = loadDraft();
     $('#resumeBox').hidden = !draft?.topic;
@@ -374,7 +382,7 @@
     const concept = $('#explainConcept').value.trim(); if (!concept) return;
     const out = $('#explainOut'); out.hidden = false; out.innerHTML = '<p class="loading-line">Preparando otra explicación…</p>';
     try {
-      const r = await svc.explain(session.topic, concept, $('#explainStyle').value);
+      const r = await svc.explain(session.topic, concept, $('#explainForm [name=style]:checked').value);
       out.innerHTML = r.mode === 'ai'
         ? `<p>${esc(r.explanation)}</p>${r.analogy ? `<p><strong>Analogía:</strong> ${esc(r.analogy)}</p>` : ''}${r.caveat ? `<p><em>Dónde falla la analogía: ${esc(r.caveat)}</em></p>` : ''}`
         : `<p>${esc(r.explanation)}</p><p><em>Modo demo: esta es la definición de Wikipedia, no una reformulación. Con IA activa obtendrás analogías adaptadas al estilo elegido.</em> <a href="${esc(r.url)}" target="_blank" rel="noopener">Leer más</a></p>`;
@@ -545,20 +553,27 @@
 
   // ---------- BIBLIOTECA ----------
   function renderLibrary() {
-    const sel = $('#libFamily');
-    if (sel.options.length <= 1) sel.innerHTML += [...Object.entries(MV.FAMILIES), ['ser', MV.SERENDIPIA]].map(([k, f]) => `<option value="${k}">${esc(f.name)}</option>`).join('');
+    // Filtros en píldoras: «Todas» y solo las disciplinas que ya tienen fichas
+    const used = [...new Set(store.get().sessions.map((s) => s.family))];
+    if (!used.includes(libFam)) libFam = '';
+    $('#libFamily').hidden = used.length < 2;
+    $('#libFamily').innerHTML = [['', 'Todas', ''], ...used.map((k) => [k, MV.fam(k).name, MV.fam(k).color])]
+      .map(([k, name, c]) => `<button class="chip" data-fam="${k}" aria-pressed="${k === libFam}"${c ? ` style="--c:${c}"` : ''}>${c ? '<i></i>' : ''}${esc(name)}</button>`).join('');
     const q = MV.evaluator.normalize($('#libSearch').value);
-    const fam = sel.value;
+    const fam = libFam;
     const items = store.get().sessions.filter((s) => (!fam || s.family === fam) && (!q || MV.evaluator.normalize(`${s.title} ${s.discipline} ${s.notes} ${s.transcript}`).includes(q)));
     $('#libraryList').innerHTML = items.map((s) => `
       <button class="lib-card" data-open="${s.id}" style="--c:${MV.fam(s.family).color}">
         <span class="disc" style="--disc:${MV.fam(s.family).color}">${esc(s.discipline)}</span>
         <h3>${esc(s.title)}</h3>
         <span class="meta"><span>${fmtDate(s.date)}</span><span class="score">${s.evaluation?.overall ?? '–'}/100</span></span>
-      </button>`).join('') || `<p class="empty">${store.get().sessions.length ? 'Nada coincide con tu búsqueda.' : 'Tu biblioteca está vacía. Completa tu primera sesión para crear tu primera ficha.'}</p>`;
+      </button>`).join('') || (store.get().sessions.length
+        ? emptyState('search', 'Nada coincide con tu búsqueda.')
+        : emptyState('book', 'Tu biblioteca está vacía. Completa tu primera sesión para crear tu primera ficha.'));
   }
+  let libFam = '';
   $('#libSearch').addEventListener('input', renderLibrary);
-  $('#libFamily').addEventListener('change', renderLibrary);
+  $('#libFamily').addEventListener('click', (e) => { const b = e.target.closest('[data-fam]'); if (b) { libFam = b.dataset.fam; renderLibrary(); } });
   $('#libraryList').addEventListener('click', (e) => { const b = e.target.closest('[data-open]'); if (b) openSession(b.dataset.open); });
 
   function openSession(id) {
@@ -589,7 +604,7 @@
     const q = MV.evaluator.normalize($('#glSearch').value);
     const items = store.get().glossary.filter((g) => !q || MV.evaluator.normalize(`${g.term} ${g.definition}`).includes(q));
     $('#glossaryList').innerHTML = items.map((g) => `<div class="entry"><dt>${esc(g.term)}</dt><dd>${esc(g.definition || 'Sin definición todavía.')}</dd>${g.topic ? `<small>De: ${esc(g.topic)}</small>` : ''}<button data-del-word="${g.id}" aria-label="Eliminar ${esc(g.term)}">✕</button></div>`).join('')
-      || '<p class="empty">Guarda palabras nuevas desde tus notas o escríbelas aquí.</p>';
+      || emptyState('words', 'Guarda palabras nuevas desde tus notas o escríbelas aquí.');
   }
   $('#wordForm').addEventListener('submit', (e) => {
     e.preventDefault();

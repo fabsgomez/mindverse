@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MINDVERSE — Tu gimnasio intelectual</title>
   <meta name="description" content="Un tema aleatorio, 10 minutos de investigación y 3 minutos para explicarlo en voz alta.">
-  <meta name="theme-color" content="#F6F6F1">
+  <meta name="theme-color" content="#FAF9F6">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23121634'/%3E%3Cpath d='M16 44V20l16 14 16-14v24' fill='none' stroke='%23FFD95E' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -141,23 +141,25 @@
               <p class="q-text small" id="sQuestion"></p>
               <ul class="checks" id="sGuides"></ul>
             </div>
-            <div class="panel">
-              <h3>¿Atascada?</h3>
-              <button class="btn ghost small wide" id="hintBtn">Dame una pista</button>
-              <p class="hint" id="hintOut" hidden></p>
-              <form class="explain-form" id="explainForm">
-                <label for="explainConcept">Explícame este concepto de otra manera</label>
-                <input id="explainConcept" placeholder="Ej.: superposición" autocomplete="off" required>
-                <select id="explainStyle" aria-label="Estilo de la explicación">
-                  <option>analogía cotidiana</option>
-                  <option>como a un niño de 12 años</option>
-                  <option>con un ejemplo de negocios</option>
-                  <option>paso a paso, con rigor técnico</option>
-                </select>
-                <button class="btn ghost small wide">Explicar</button>
-              </form>
-              <div class="explain-out" id="explainOut" hidden></div>
-            </div>
+            <details class="panel help">
+              <summary>¿Atascada? <small>Pistas y analogías</small></summary>
+              <div class="help-body">
+                <button class="btn small wide" id="hintBtn">Dame una pista</button>
+                <p class="hint" id="hintOut" hidden></p>
+                <form class="explain-form" id="explainForm">
+                  <label for="explainConcept">Explícame este concepto de otra manera</label>
+                  <input id="explainConcept" placeholder="Ej.: superposición" autocomplete="off" required>
+                  <fieldset class="style-chips" aria-label="Estilo de la explicación">
+                    <label><input type="radio" name="style" value="analogía cotidiana" checked><span>Analogía cotidiana</span></label>
+                    <label><input type="radio" name="style" value="como a un niño de 12 años"><span>Como a un niño de 12 años</span></label>
+                    <label><input type="radio" name="style" value="con un ejemplo de negocios"><span>Con un ejemplo de negocios</span></label>
+                    <label><input type="radio" name="style" value="paso a paso, con rigor técnico"><span>Paso a paso, con rigor</span></label>
+                  </fieldset>
+                  <button class="btn small wide">Explicar</button>
+                </form>
+                <div class="explain-out" id="explainOut" hidden></div>
+              </div>
+            </details>
           </aside>
 
           <div class="study-main panel">
@@ -210,7 +212,10 @@
 
         <div class="speak-live" id="speakLive" hidden>
           <div class="orb-wrap">
-            <div class="orb" id="orb"></div>
+            <div class="orb" id="orb" aria-hidden="true">
+              <svg class="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+              <svg class="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>
+            </div>
             <svg class="ring big" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" id="speakRing" cx="60" cy="60" r="52"/></svg>
             <div class="ring-time" id="speakTime" role="timer">3:00</div>
           </div>
@@ -233,7 +238,7 @@
           <h1>Mi biblioteca intelectual</h1>
           <div class="filters">
             <input id="libSearch" type="search" placeholder="Buscar en tus aprendizajes" aria-label="Buscar en la biblioteca">
-            <select id="libFamily" aria-label="Filtrar por disciplina"><option value="">Todas las disciplinas</option></select>
+            <div class="pill-row" id="libFamily" role="group" aria-label="Filtrar por disciplina"></div>
           </div>
         </header>
         <div class="library" id="libraryList"></div>
