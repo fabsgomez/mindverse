@@ -26,6 +26,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Agrega ?v=<commit> a los CSS y JS para que el navegador no use una versión vieja guardada en caché
+      - name: Versionar CSS y JS
+        run: |
+          sed -i -E "s#(href=\"css/[^\"?]+\.css|src=\"js/[^\"?]+\.js)\"#\1?v=${GITHUB_SHA::7}\"#g" public/index.html
+          grep -E 'css/|js/' public/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
