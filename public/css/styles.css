@@ -288,28 +288,47 @@ a.chip:hover { border-color: var(--edge); }
 .loading-line { color: var(--muted); font-size: .95rem; }
 
 /* ---------- Speaking ---------- */
-.speak-intro { max-width: 640px; margin: 10vh auto 0; text-align: center; display: grid; gap: 18px; justify-items: center; }
-.speak-head { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 800; letter-spacing: -.03em; text-wrap: balance; }
-.speak-intro > p { color: var(--muted); font-size: 1.08rem; }
-.speak-tips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.speak-tips li { border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: .9rem; }
-.warn { color: var(--danger); max-width: 52ch; }
-.speak-live { display: grid; justify-items: center; gap: 18px; margin-top: 4vh; }
-.orb-wrap { position: relative; width: 240px; height: 240px; display: grid; place-items: center; }
-.orb-wrap .ring { position: absolute; inset: 0; }
-.orb {
-  width: 120px; height: 120px; border-radius: 50%; --lvl: 0;
-  background: radial-gradient(circle at 35% 30%, #fff, var(--accent) 55%, color-mix(in srgb, var(--accent) 30%, var(--ink)));
-  transform: scale(calc(1 + var(--lvl) * .35)); transition: transform .12s linear;
-  box-shadow: 0 0 calc(30px + var(--lvl) * 60px) color-mix(in srgb, var(--accent) 70%, transparent);
+#view-speak { --disc: var(--accent); }
+.speak-intro { max-width: 560px; margin: 8vh auto 0; display: grid; gap: 20px; }
+.speak-head { font-size: clamp(2rem, 8.5vw, 3.2rem); font-weight: 850; font-stretch: 125%; letter-spacing: -.035em; line-height: 1; }
+.speak-intro > p { color: var(--muted); font-size: 1.05rem; }
+.speak-intro > p strong { color: var(--text); }
+/* Consejos: son una secuencia (idea, ejemplo, debate), así que van numerados como las preguntas orientadoras */
+.speak-tips { list-style: none; counter-reset: tip; padding: 16px 18px; margin: 0; display: grid; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.speak-tips li { counter-increment: tip; display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: center; font-size: .95rem; }
+.speak-tips li::before {
+  content: counter(tip); display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-sm);
+  background: var(--disc); color: #1B1E2B; font: 850 .9rem/1 var(--display); border: 1.5px solid var(--edge);
 }
-.orb-wrap .ring-time { top: auto; bottom: -46px; inset-inline: 0; height: 30px; }
-.listening { margin-top: 34px; color: var(--muted); }
-.listening::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); margin-right: 8px; animation: blink 1.2s infinite; }
+.speak-intro #micBtn { min-height: 56px; font-size: 1.1rem; }
+.speak-intro .link { justify-self: center; }
+.warn { color: var(--danger); max-width: 52ch; }
+.speak-live { display: grid; justify-items: center; gap: 14px; margin-top: 3vh; }
+.orb-wrap { position: relative; width: 230px; height: 230px; display: grid; place-items: center; }
+.orb-wrap .ring { position: absolute; inset: 0; }
+.orb-wrap .ring circle { stroke-width: 5; }
+
+/* La voz desfasa la impresión: tres tintas superpuestas que se separan con el volumen del micrófono (--lvl, de 0 a 1) */
+.orb {
+  --lvl: 0; position: relative; width: 116px; height: 116px; border-radius: 50%; isolation: isolate;
+  background: var(--chalk); transform: scale(calc(1 + var(--lvl) * .12)); transition: transform .12s linear;
+}
+.orb::before, .orb::after { content: ''; position: absolute; inset: 0; border-radius: 50%; mix-blend-mode: multiply; transition: transform .12s linear; }
+/* En reposo las tintas ya están desfasadas para leerse como capas, no como un disco rojo de «grabar» */
+.orb::before { background: var(--pink); opacity: .9; transform: translate(calc(12px + var(--lvl) * 18px), calc(-8px - var(--lvl) * 9px)); }
+.orb::after { background: var(--disc); transform: translate(calc(-11px - var(--lvl) * 16px), calc(9px + var(--lvl) * 12px)); }
+/* Al escribir no hay micrófono: las tintas quedan quietas */
+.speak-live:has(.listening.typing) .orb::before { transform: translate(12px, -8px); }
+.speak-live:has(.listening.typing) .orb::after { transform: translate(-11px, 9px); }
+
+.orb-wrap .ring-time { top: auto; bottom: -58px; inset-inline: 0; height: 44px; font: 850 2.2rem/44px var(--display); font-stretch: 125%; }
+.listening { margin-top: 52px; color: var(--muted); }
+/* El punto rojo solo cuando de verdad se está grabando la voz */
+.listening:not(.typing)::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); margin-right: 8px; animation: blink 1.2s infinite; }
 @keyframes blink { 50% { opacity: .2; } }
-.transcript { width: min(760px, 100%); min-height: 140px; max-height: 34vh; overflow: auto; padding: 18px 20px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); font-size: 1.05rem; }
+.transcript { width: min(760px, 100%); min-height: 140px; max-height: 34vh; overflow: auto; padding: 18px 20px; border-radius: var(--r-md); background: var(--surface); border: 2px solid var(--edge); font-size: 1.05rem; }
 .transcript .interim { color: var(--muted); }
-#typedExplanation { width: min(760px, 100%); min-height: 220px; }
+#typedExplanation { width: min(760px, 100%); min-height: 200px; background: var(--surface); border: 2px solid var(--edge); font-size: 1.05rem; }
 
 /* ---------- Informe ---------- */
 .analyzing { display: grid; justify-items: center; gap: 16px; margin-top: 20vh; color: var(--muted); }
@@ -423,6 +442,10 @@ dialog.confirm p { margin-bottom: 18px; }
   .ring-wrap { width: 58px; height: 58px; }
   .ring-time { font-size: .95rem; }
   .search .btn { flex: none; }
+  /* Explicación: «Terminar explicación» fijo abajo, a todo el ancho */
+  .speak-intro { margin-top: 4vh; }
+  .speak-live { padding-bottom: 84px; }
+  #stopSpeakBtn { position: fixed; left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 30; min-height: 52px; }
   .report-top { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .crit { grid-template-columns: 1fr 48px; }
   .crit .bar { grid-column: 1 / -1; grid-row: 2; }

@@ -387,6 +387,7 @@
     show('speak');
     $('#speakIntro').hidden = false; $('#speakLive').hidden = true;
     $('#spTopic').textContent = session.topic.title;
+    $('#view-speak').style.setProperty('--disc', MV.fam(session.topic.family).color);
     const w = $('#speakWarn');
     if (!MV.speech.isSupported()) {
       w.hidden = false;
