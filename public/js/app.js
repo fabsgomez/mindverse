@@ -53,7 +53,7 @@
     const pref = store.get().settings.theme;
     const dark = pref === 'dark' || (pref === 'auto' && !matchMedia('(prefers-color-scheme: light)').matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    $('meta[name="theme-color"]').content = dark ? '#121634' : '#F3F4FA';
+    $('meta[name="theme-color"]').content = dark ? '#1C1F2E' : '#F6F6F1';
   }
   matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyTheme);
 

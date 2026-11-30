@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MINDVERSE — Tu gimnasio intelectual</title>
   <meta name="description" content="Un tema aleatorio, 10 minutos de investigación y 3 minutos para explicarlo en voz alta.">
-  <meta name="theme-color" content="#121634">
+  <meta name="theme-color" content="#F6F6F1">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23121634'/%3E%3Cpath d='M16 44V20l16 14 16-14v24' fill='none' stroke='%23FFD95E' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -44,25 +44,25 @@
         </div>
 
         <div class="launch">
-          <div class="launch-copy">
-            <h2>¿Qué vas a aprender hoy?</h2>
-            <p>Un tema de cualquier disciplina, investigación guiada y una explicación en voz alta para comprobar si realmente lo entendiste.</p>
-            <fieldset class="time-pick">
-              <legend>Tiempo de investigación</legend>
-              <div class="chips" id="timeChips">
-                <button class="chip" data-min="5">5 min</button>
-                <button class="chip" data-min="10">10 min</button>
-                <button class="chip" data-min="15">15 min</button>
-                <button class="chip" data-min="20">20 min</button>
-              </div>
-            </fieldset>
-            <button class="btn ghost small explore-btn" id="exploreBtn">Explorar otro tema</button>
-            <p class="muted small explore-hint">Te lleva a una disciplina que todavía no has explorado.</p>
-          </div>
+          <h2 class="launch-q">¿Qué vas a aprender hoy?</h2>
+          <p class="launch-how">Investigas un tema al azar y luego lo explicas en voz alta para comprobar si lo entendiste.</p>
           <button class="spark" id="surpriseBtn">
-            <span class="spark-orbit" aria-hidden="true"></span>
             <span class="spark-label">Sorpréndeme con un tema</span>
+            <span class="spark-sub">De cualquiera de las 19 disciplinas</span>
           </button>
+          <fieldset class="time-pick">
+            <legend>Tiempo de investigación</legend>
+            <div class="chips" id="timeChips">
+              <button class="chip" data-min="5">5 min</button>
+              <button class="chip" data-min="10">10 min</button>
+              <button class="chip" data-min="15">15 min</button>
+              <button class="chip" data-min="20">20 min</button>
+            </div>
+          </fieldset>
+          <div class="explore">
+            <button class="btn ghost small" id="exploreBtn">Explorar otro tema</button>
+            <p class="muted small">Te lleva a una disciplina que todavía no has explorado.</p>
+          </div>
         </div>
 
         <div class="stats" id="homeStats"></div>
