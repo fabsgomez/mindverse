@@ -168,6 +168,54 @@ MV.viz = (() => {
     svg.innerHTML = `<g class="u-links">${lines}</g><g class="u-nodes">${nodes}</g>`;
   }
 
+  // ===================== Constelación de una disciplina =====================
+  // topics: [{t, n, state: 'done' | 'seen' | 'new'}]. Los temas se ordenan en espiral alrededor del
+  // centro; las líneas solo unen temas que comparten un concepto clave del banco.
+  function constellation(svg, { fam, topics, selected }) {
+    const F = MV.fam(fam); const cx = 500, cy = 380, n = topics.length;
+    const pts = topics.map((t, i) => {
+      const a = i * 2.39996 - Math.PI / 2, rr = 150 + 215 * Math.sqrt((i + 0.5) / n);
+      return { ...t, x: cx + Math.cos(a) * rr * 1.18, y: cy + Math.sin(a) * rr * 0.8 };
+    });
+    let lines = '';
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const c = MV.knowledge.sharedConcept(pts[i].bank, pts[j].bank); if (!c) continue;
+      const on = selected && (pts[i].t === selected || pts[j].t === selected);
+      const lit = pts[i].state === 'done' && pts[j].state === 'done';
+      lines += `<line class="w-link${on ? ' on' : ''}${lit ? ' lit' : ''}" x1="${pts[i].x.toFixed(1)}" y1="${pts[i].y.toFixed(1)}" x2="${pts[j].x.toFixed(1)}" y2="${pts[j].y.toFixed(1)}"><title>Comparten «${esc(c)}»</title></line>`;
+    }
+    const spokes = pts.map((p) => `<line class="w-spoke" x1="${cx}" y1="${cy}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}"/>`).join('');
+    const stateName = { done: 'completado', seen: 'visto, sin ficha', new: 'por descubrir' };
+    const nodes = pts.map((p, i) => {
+      const r = 7 + p.n * 2.5 + (p.state === 'done' ? 3 : 0);
+      const label = p.t.length > 26 ? `${p.t.slice(0, 24)}…` : p.t;
+      const below = p.y >= cy;
+      return `<g class="w-node ${p.state}${selected === p.t ? ' sel' : ''}" data-topic="${esc(p.t)}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})" style="--i:${i}" tabindex="0" role="button" aria-label="${esc(p.t)}: ${stateName[p.state]}, nivel ${p.n}">
+        <circle class="w-hit" r="38"/><circle class="w-glow" r="${r + 12}"/><circle class="w-dot" r="${r}"/>${p.state === 'done' ? `<circle class="w-orbit" r="${r + 6}"/>` : ''}
+        <text class="w-label" y="${below ? r + 22 : -r - 12}">${esc(label)}</text></g>`;
+    }).join('');
+    svg.innerHTML = `<g class="w-world" style="--c:${F.color}">
+      <circle class="w-nebula" cx="${cx}" cy="${cy}" r="330"/>
+      <g>${spokes}</g><g class="w-links">${lines}</g>
+      <g class="w-hub" transform="translate(${cx} ${cy})"><circle class="w-hub-halo" r="70"/><circle class="w-hub-core" r="48"/><g class="u-glyph" transform="translate(-18 -18) scale(1.5)">${MV.UNIVERSE.glyph[fam]}</g></g>
+      <g class="w-nodes">${nodes}</g></g>`;
+  }
+
+  // Anima el viewBox de un SVG (acercamiento o alejamiento); sin animación si se pide menos movimiento
+  function zoomTo(svg, to, ms = 420) {
+    return new Promise((done) => {
+      const from = svg.getAttribute('viewBox').split(/\s+/).map(Number);
+      if (reduced()) { svg.setAttribute('viewBox', to.join(' ')); done(); return; }
+      const t0 = performance.now();
+      const step = (t) => {
+        const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3;
+        svg.setAttribute('viewBox', from.map((v, i) => (v + (to[i] - v) * e).toFixed(2)).join(' '));
+        if (k < 1) requestAnimationFrame(step); else { svg.setAttribute('viewBox', to.join(' ')); done(); }
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
   // ===================== Mapa del conocimiento =====================
   // nodes: [{id, fam, label, score}], links: [{a, b, strength}]. Devuelve posiciones estables.
   function layout(nodes, links) {
@@ -195,7 +243,7 @@ MV.viz = (() => {
     return pos;
   }
 
-  function knowledgeMap(svg, { sessions, edges, fresh, selected }) {
+  function knowledgeMap(svg, { sessions, edges, suggested = [], fresh, selected }) {
     const nodes = sessions.map((s) => ({ id: s.id, fam: MV.FAMILIES[s.family] ? s.family : 'ser', label: s.title, score: s.evaluation?.overall }));
     const pos = layout(nodes, edges);
     const at = new Map(nodes.map((n, i) => [n.id, pos[i]]));
@@ -216,7 +264,11 @@ MV.viz = (() => {
       return `<g class="m-node${fresh.has(n.id) ? ' new' : ''}${selected === n.id ? ' sel' : ''}${many ? ' quiet' : ''}" data-id="${n.id}" style="--c:${MV.fam(n.fam).color}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})" tabindex="0" role="button" aria-label="${esc(n.label)}">
         <circle class="m-glow" r="${r + 10}"/><circle class="m-dot" r="${r}"/><text y="${r + 16}">${esc(label)}</text></g>`;
     }).join('');
-    svg.innerHTML = `<g class="m-hubs">${hubs}</g><g>${belong}</g><g class="m-links">${links}</g><g class="m-nodes">${dots}</g>`;
+    const sugg = suggested.map((e) => {
+      const a = at.get(e.a), b = at.get(e.b); if (!a || !b) return '';
+      return `<line class="m-sugg${selected && (e.a === selected || e.b === selected) ? ' on' : ''}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
+    }).join('');
+    svg.innerHTML = `<g class="m-hubs">${hubs}</g><g>${belong}</g><g class="m-suggs">${sugg}</g><g class="m-links">${links}</g><g class="m-nodes">${dots}</g>`;
     return at;
   }
 
@@ -277,5 +329,5 @@ MV.viz = (() => {
       ${xy.map(([x, y], i) => `<circle class="l-dot" cx="${x}" cy="${y}" r="3"><title>${esc(points[i].title)}: ${points[i].v}</title></circle>`).join('')}</svg>`;
   }
 
-  return { sphere, panZoom, universe, knowledgeMap, wave, radar, columns, line, CRIT };
+  return { sphere, panZoom, universe, constellation, zoomTo, knowledgeMap, wave, radar, columns, line, CRIT };
 })();

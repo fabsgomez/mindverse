@@ -22,6 +22,7 @@ MV.views = (() => {
     const explored = Object.keys(MV.FAMILIES).filter((f) => fams[f]).length;
     $('#discoveries').innerHTML = `<div class="disc-count"><b>${explored}</b><span>de 19 disciplinas<br>iluminadas</span></div>
       <div class="disc-count"><b>${s.sessions.length}</b><span>${s.sessions.length === 1 ? 'descubrimiento<br>guardado' : 'descubrimientos<br>guardados'}</span></div>
+      <div class="disc-count"><b>${store.totalMinutes()}</b><span>minutos de<br>aprendizaje</span></div>
       <div class="disc-dots" aria-hidden="true">${Object.entries(MV.FAMILIES).map(([k, f]) => `<i class="${fams[k] ? 'on' : ''}" style="--c:${f.color}" title="${esc(f.name)}"></i>`).join('')}</div>`;
     rotateQuestion(true);
     $('#homeMsg').textContent = K.pickMessage();
@@ -68,25 +69,41 @@ MV.views = (() => {
       const next = r.steps.find((t) => !done.has(t));
       return `<div class="route ${r.complete ? 'complete' : ''} ${r.unlocked ? '' : 'locked'}">
         <div class="route-head"><h3>${esc(r.name)}</h3><span class="route-n">${r.done}/${r.steps.length}</span></div>
-        ${compact ? '' : `<p class="muted small">${esc(r.desc)}</p>`}
-        <ol class="route-steps">${r.steps.map((t) => { const f = svc.findInBank(t)?.f; return `<li class="${done.has(t) ? 'done' : ''}" style="--c:${MV.fam(f).color}" title="${esc(t)}"><span>${esc(t)}</span></li>`; }).join('')}</ol>
+        ${compact ? '' : `<p class="route-goal">${esc(r.goal)}</p>
+        <p class="route-flow">${r.flow.map((f) => `<span style="--c:${MV.fam(f).color}"><i></i>${esc(shortName(f))}</span>`).join('<b aria-hidden="true">→</b>')}</p>`}
+        <ol class="route-steps" aria-label="Paradas: ${r.done} de ${r.steps.length} completadas">${r.steps.map((t) => { const f = svc.findInBank(t)?.f; return `<li class="${done.has(t) ? 'done' : ''}" style="--c:${MV.fam(f).color}" title="${esc(t)}"><span>${esc(t)}</span></li>`; }).join('')}</ol>
+        ${!compact && r.links.length ? `<details class="route-links"><summary>Cómo se conectan las paradas</summary><ul>${r.links.map((l) => `<li>«${esc(l.from)}» y «${esc(l.to)}» comparten el concepto <b>${esc(l.concept)}</b>.</li>`).join('')}</ul><p class="muted small">Las demás paradas se relacionan por el tema de la ruta, no por un concepto del banco.</p></details>` : ''}
         ${!r.unlocked ? '<p class="muted small">Se abre cuando completes otra ruta.</p>' : r.complete ? '<p class="route-done">Ruta completada</p>' : `<button class="btn small ${compact ? 'ghost' : 'primary'}" data-start-title="${esc(next)}">Siguiente: ${esc(next)}</button>`}
       </div>`;
     }).join('');
   }
 
   // ===================== EXPLORAR =====================
-  let selFam = null;
+  // selFam: mundo (disciplina) abierto; selTopic: tema elegido dentro de su constelación
+  let selFam = null, selTopic = null, lastFam = null;
+  const BASE_VB = [40, 0, 920, 760];
   function familyCounts() {
     const seenSet = new Set(store.get().seenTopics.map(MV.variety.norm));
     const totals = {}, seen = {};
     for (const t of MV.BANK) { totals[t.f] = (totals[t.f] || 0) + 1; if (seenSet.has(MV.variety.norm(t.t))) seen[t.f] = (seen[t.f] || 0) + 1; }
     return { counts: store.byFamily(), totals, seen };
   }
+  function worldTopics(f) {
+    const seenSet = new Set(store.get().seenTopics.map(MV.variety.norm));
+    const done = new Set(store.get().sessions.map((s) => s.title));
+    return MV.BANK.filter((t) => t.f === f).sort((a, b) => a.n - b.n || a.t.localeCompare(b.t, 'es'))
+      .map((t) => ({ t: t.t, n: t.n, bank: t, state: done.has(t.t) ? 'done' : seenSet.has(MV.variety.norm(t.t)) ? 'seen' : 'new' }));
+  }
   function renderExplore() {
     const c = familyCounts();
-    MV.viz.universe($('#universeSvg'), { ...c, selected: selFam });
-    renderDiscDetail(c);
+    const svg = $('#universeSvg');
+    if (selFam) MV.viz.constellation(svg, { fam: selFam, topics: worldTopics(selFam), selected: selTopic });
+    else MV.viz.universe(svg, { ...c, selected: lastFam });
+    svg.setAttribute('aria-label', selFam ? `Constelación de ${famName(selFam)}: sus temas` : 'Mapa de las 19 disciplinas');
+    $('#worldBar').hidden = !selFam;
+    $('#uLegend').hidden = Boolean(selFam); $('#wLegend').hidden = !selFam;
+    if (selFam) $('#worldName').textContent = famName(selFam);
+    if (selTopic) renderTopicDetail(selTopic); else renderDiscDetail(c);
     $('#discList').innerHTML = Object.entries(MV.FAMILIES).map(([f, fam]) => {
       const n = c.counts[f] || 0; const lvl = MV.UNIVERSE.level(n);
       return `<button class="disc-card ${selFam === f ? 'sel' : ''}" data-fam="${f}" style="--c:${fam.color}">
@@ -117,14 +134,61 @@ MV.views = (() => {
       ${mine.length ? `<h3 class="mini-title">Tus descubrimientos</h3><ul class="dd-mine">${mine.map((s) => `<li><button class="link" data-open-session="${s.id}">${esc(s.title)}</button></li>`).join('')}</ul>` : ''}
       <h3 class="mini-title">Disciplinas vecinas</h3>
       <div class="chips">${(MV.UNIVERSE.neighbors[f] || []).map((x) => `<button class="chip" data-fam="${x}" style="--c:${MV.FAMILIES[x].color}"><i></i>${esc(shortName(x))}</button>`).join('')}</div>
-      ${rec.length ? `<button class="btn primary wide" data-surprise-fam="${f}">Sorpréndeme en ${esc(shortName(f))}</button>` : ''}`;
+      ${rec.length ? `<button class="btn primary wide" data-surprise-fam="${f}">Sorpréndeme en ${esc(shortName(f))}</button>` : ''}
+      <p class="muted small">Toca una estrella de la constelación para ver ese tema.</p>`;
   }
-  function selectFamily(f, scroll) {
-    selFam = f; renderExplore();
-    if (scroll && matchMedia('(max-width: 980px)').matches) $('#discDetail').scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+  // Ficha previa de un tema de la constelación: lo que vas a explorar, antes de empezar
+  function renderTopicDetail(title) {
+    const t = MV.BANK.find((x) => x.t === title); if (!t) { selTopic = null; renderDiscDetail(familyCounts()); return; }
+    const fam = MV.fam(t.f); const box = $('#discDetail');
+    const st = worldTopics(t.f).find((x) => x.t === title).state;
+    const ses = store.get().sessions.find((s) => s.title === title);
+    const near = MV.BANK.filter((o) => o.f === t.f && o.t !== t.t).map((o) => ({ o, c: K.sharedConcept(t, o) })).filter((x) => x.c).slice(0, 4);
+    box.style.setProperty('--c', fam.color);
+    box.innerHTML = `
+      <button class="link back-link" data-topic-back>← ${esc(fam.name)}</button>
+      <p class="eyebrow">${{ done: 'Completado', seen: 'Visto, sin ficha', new: 'Por descubrir' }[st]} · ${svc.levelName(t.n)}</p>
+      <h2 class="dd-title">${esc(t.t)}</h2>
+      <p class="q-text">${esc(t.q)}</p>
+      <h3 class="mini-title">Preguntas que vas a responder</h3>
+      <ul class="dd-guides">${t.g.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>
+      <h3 class="mini-title">Conceptos que explorarás</h3>
+      <div class="chips">${t.k.map((k) => `<span class="chip static small">${esc(k)}</span>`).join('')}</div>
+      ${near.length ? `<h3 class="mini-title">Conectado en esta constelación</h3><div class="sugg">${near.map(({ o, c }) => `<button class="sugg-item" data-topic="${esc(o.t)}" style="--c:${fam.color}"><span class="dot"></span><span>${esc(o.t)}<small>Comparten «${esc(c)}»</small></span></button>`).join('')}</div>` : ''}
+      ${ses ? `<button class="btn primary wide" data-open-session="${ses.id}">Abrir tu ficha</button><button class="btn ghost wide" data-start-title="${esc(t.t)}">Estudiarlo de nuevo</button>`
+        : `<button class="btn primary wide" data-start-title="${esc(t.t)}">Empezar este tema</button>`}`;
   }
+  const scrollDetail = () => { if (matchMedia('(max-width: 980px)').matches) $('#discDetail').scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); };
+  // Entrar a un mundo: acercamiento a la disciplina y aparece su constelación de temas
+  let zooming = false;
+  async function enterWorld(f, fromGrid) {
+    if (zooming) return; zooming = true;
+    const svg = $('#universeSvg');
+    if (fromGrid) $('.universe-wrap').scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+    if (!selFam && !fromGrid) { const [x, y] = MV.UNIVERSE.pos[f]; svg.classList.add('zooming'); await MV.viz.zoomTo(svg, [x - 110, y - 90, 220, 180], 420); }
+    selFam = f; lastFam = f; selTopic = null;
+    svg.setAttribute('viewBox', BASE_VB.join(' ')); svg.classList.remove('zooming');
+    renderExplore();
+    svg.classList.remove('world-in'); void svg.getBoundingClientRect(); svg.classList.add('world-in');
+    clearTimeout(enterWorld.t); enterWorld.t = setTimeout(() => svg.classList.remove('world-in'), 1200); // solo al entrar, no al elegir un tema
+    zooming = false;
+  }
+  async function leaveWorld() {
+    if (zooming || !selFam) return; zooming = true;
+    const f = selFam; selFam = null; selTopic = null;
+    const svg = $('#universeSvg'); svg.classList.remove('world-in');
+    const [x, y] = MV.UNIVERSE.pos[f];
+    svg.setAttribute('viewBox', `${x - 110} ${y - 90} 220 180`);
+    renderExplore();
+    await MV.viz.zoomTo(svg, BASE_VB, 520);
+    zooming = false;
+    svg.querySelector(`[data-fam="${f}"]`)?.focus({ preventScroll: true });
+  }
+  $('#worldBack').addEventListener('click', leaveWorld);
   $('#view-explore').addEventListener('click', (e) => {
-    const n = e.target.closest('[data-fam]'); if (n) { selectFamily(n.dataset.fam, !n.closest('.u-node')); return; }
+    const w = e.target.closest('[data-topic]'); if (w) { selTopic = w.dataset.topic; renderExplore(); $('#universeSvg').querySelector(`[data-topic="${CSS.escape(selTopic)}"]`)?.focus({ preventScroll: true }); if (w.closest('svg')) scrollDetail(); return; }
+    if (e.target.closest('[data-topic-back]')) { selTopic = null; renderExplore(); return; }
+    const n = e.target.closest('[data-fam]'); if (n) { enterWorld(n.dataset.fam, !n.closest('.u-node')); return; }
     const sf = e.target.closest('[data-surprise-fam]'); if (sf) { S().surprise({ family: sf.dataset.surpriseFam }); return; }
     if (e.target.closest('#exploreUnseen')) {
       const counts = store.byFamily(); const fams = Object.keys(MV.FAMILIES);
@@ -149,13 +213,15 @@ MV.views = (() => {
     let items = all.filter((s) => (!lib.fam || s.family === lib.fam) && (!lib.fav || s.fav) && (!lib.review || s.review)
       && (!q || MV.evaluator.normalize(`${s.title} ${s.discipline} ${s.notes} ${s.transcript} ${(s.tags || []).join(' ')} ${(s.concepts || []).join(' ')}`).includes(q)));
     const sort = $('#libSort').value;
-    items = [...items].sort((a, b) => sort === 'old' ? a.date - b.date : sort === 'score' ? (b.evaluation?.overall ?? -1) - (a.evaluation?.overall ?? -1) : sort === 'az' ? a.title.localeCompare(b.title, 'es') : b.date - a.date);
+    items = [...items].sort((a, b) => sort === 'fam' ? famName(a.family).localeCompare(famName(b.family), 'es') || b.date - a.date : sort === 'old' ? a.date - b.date : sort === 'score' ? (b.evaluation?.overall ?? -1) - (a.evaluation?.overall ?? -1) : sort === 'az' ? a.title.localeCompare(b.title, 'es') : b.date - a.date);
     const edges = K.edges();
+    let group = '';
     $('#libraryList').innerHTML = items.map((s) => {
       const c = MV.fam(s.family).color; const sc = s.evaluation?.noText ? null : s.evaluation?.overall;
+      const head = sort === 'fam' && famName(s.family) !== group ? `<h2 class="gl-letter lib-group" style="--c:${c}">${glyph(s.family)}${esc((group = famName(s.family)))}</h2>` : '';
       const conn = edges.filter((e) => e.a === s.id || e.b === s.id).length;
       const concepts = K.conceptsOf(s).slice(0, 3);
-      return `<article class="lib-card" style="--c:${c}">
+      return `${head}<article class="lib-card" style="--c:${c}">
         <button class="lib-open" data-open-session="${s.id}" aria-label="Abrir ficha: ${esc(s.title)}"></button>
         <div class="lib-top"><span class="disc" style="--disc:${c}">${glyph(s.family)}${esc(shortName(s.family))}</span>
           <button class="fav ${s.fav ? 'on' : ''}" data-fav="${s.id}" aria-pressed="${Boolean(s.fav)}" aria-label="${s.fav ? 'Quitar de favoritas' : 'Marcar como favorita'}">★</button></div>
@@ -277,7 +343,8 @@ MV.views = (() => {
     const seen = new Set(store.get().mapSeen || []);
     const fresh = new Set(sessions.filter((s) => !seen.has(s.id)).map((s) => s.id));
     if (!sessions.some((s) => s.id === mapSel)) mapSel = null;
-    const at = MV.viz.knowledgeMap($('#kmap'), { sessions, edges, fresh: seen.size || sessions.length > 1 ? fresh : new Set(), selected: mapSel });
+    const suggested = $('#mapSugg').checked ? K.suggestedEdges() : [];
+    const at = MV.viz.knowledgeMap($('#kmap'), { sessions, edges, suggested, fresh: seen.size || sessions.length > 1 ? fresh : new Set(), selected: mapSel });
     if (!pz) pz = MV.viz.panZoom($('#kmap'), { x: 0, y: 0, w: 1000, h: 760 });
     // Encuadre inicial: acerca la vista a tus fichas (sin pasar de la vista completa)
     const pts = [...at.values()];
@@ -294,19 +361,21 @@ MV.views = (() => {
     if (!mapSel) {
       panel.innerHTML = `<p class="eyebrow">Tu universo</p><h2 class="dd-title">${plural(sessions.length, 'estrella', 'estrellas')}, ${plural(edges.length, 'conexión', 'conexiones')}</h2>
         <p class="muted">Toca una estrella para ver su ficha, sus conceptos y por qué se conecta con otras.</p>
-        <ul class="map-legend-list"><li><i class="lg-dot"></i>Ficha de aprendizaje (tamaño: índice heurístico)</li><li><i class="lg-link"></i>Conexión con motivo real</li><li><i class="lg-hub"></i>Disciplina</li></ul>
+        <ul class="map-legend-list"><li><i class="lg-dot"></i>Ficha de aprendizaje (tamaño: índice heurístico)</li><li><i class="lg-link"></i>Conexión con motivo real (concepto, mención o ruta)</li>${suggested.length ? '<li><i class="lg-sugg"></i>Sugerencia por disciplinas vecinas (no comprobada)</li>' : ''}<li><i class="lg-hub"></i>Disciplina</li></ul>
         ${edges.length ? '' : '<p class="muted small">Todavía no hay conexiones: aparecen cuando dos fichas comparten un concepto o cuando mencionas en una algo que aprendiste en otra.</p>'}`;
       return;
     }
     const s = sessions.find((x) => x.id === mapSel);
     const rel = K.edgesOf(s.id).map((e) => ({ e, other: sessions.find((x) => x.id === (e.a === s.id ? e.b : e.a)) })).filter((x) => x.other);
     const sugg = K.suggestions(s, 3);
+    const guess = suggested.filter((e) => e.a === s.id || e.b === s.id).map((e) => ({ e, other: sessions.find((x) => x.id === (e.a === s.id ? e.b : e.a)) }));
     panel.style.setProperty('--c', MV.fam(s.family).color);
     panel.innerHTML = `<span class="disc" style="--disc:${MV.fam(s.family).color}">${glyph(s.family)}${esc(shortName(s.family))}</span>
       <h2 class="dd-title">${esc(s.title)}</h2><p class="muted small">${fmtDate(s.date)}</p>
       <h3 class="mini-title">Conceptos</h3><div class="chips">${K.conceptsOf(s).slice(0, 8).map((c) => `<span class="chip static small">${esc(c)}</span>`).join('')}</div>
       <h3 class="mini-title">Conexiones</h3>
       ${rel.length ? `<ul class="rel-list">${rel.map(({ e, other }) => `<li><button class="link" data-map-sel="${other.id}">${esc(other.title)}</button><small>${e.reasons.map((r) => esc(r.text)).join(' ')}</small></li>`).join('')}</ul>` : '<p class="muted small">Sin conexiones todavía.</p>'}
+      ${guess.length ? `<h3 class="mini-title">Sugerencias (sin comprobar)</h3><ul class="rel-list sugg-list">${guess.map(({ e, other }) => `<li><button class="link" data-map-sel="${other.id}">${esc(other.title)}</button><small>${esc(e.reasons[0].text)}</small></li>`).join('')}</ul>` : ''}
       ${sugg.length ? `<h3 class="mini-title">Nuevos temas sugeridos</h3><div class="sugg">${sugg.map((x) => `<button class="sugg-item" data-start-title="${esc(x.t.t)}" style="--c:${MV.fam(x.t.f).color}"><span class="dot"></span><span>${esc(x.t.t)}<small>${esc(x.why)}</small></span></button>`).join('')}</div><p class="muted small">Sugerencias por conceptos compartidos o disciplinas vecinas, no por IA.</p>` : ''}
       <button class="btn primary wide" data-open-session="${s.id}">Abrir la ficha</button>`;
   }
@@ -316,6 +385,7 @@ MV.views = (() => {
   $('#mapIn').addEventListener('click', () => pz?.zoomIn());
   $('#mapOut').addEventListener('click', () => pz?.zoomOut());
   $('#mapReset').addEventListener('click', () => pz?.reset());
+  $('#mapSugg').addEventListener('change', renderMap);
 
   // ===================== GLOSARIO =====================
   const gl = { fav: false };
@@ -334,6 +404,7 @@ MV.views = (() => {
     $('#glossaryList').innerHTML = items.map((g) => {
       const s = g.sessionId ? sessions.find((x) => x.id === g.sessionId) : sessions.find((x) => x.title === g.topic);
       const related = all.filter((o) => o.id !== g.id && ((s && (o.sessionId === s.id || o.topic === s.title)) || norm(`${g.definition} ${g.example}`).includes(norm(o.term)) || norm(`${o.definition} ${o.example}`).includes(norm(g.term)))).slice(0, 5);
+      const also = sessions.filter((x) => x.id !== s?.id && MV.evaluator.mentions(norm(`${x.title} ${x.notes || ''} ${x.transcript || ''}`), g.term)).slice(0, 3);
       const L = $('#glSort').value === 'az' ? (norm(g.term)[0] || '#').toUpperCase() : '';
       const head = L && L !== letter ? `<h2 class="gl-letter">${esc((letter = L))}</h2>` : '';
       return `${head}<article class="entry" style="--c:${MV.fam(g.family).color}" id="w-${g.id}">
@@ -342,7 +413,8 @@ MV.views = (() => {
         <p>${esc(g.definition || 'Sin definición todavía.')}</p>
         ${g.example ? `<p class="entry-ex"><span>Ejemplo:</span> ${esc(g.example)}</p>` : ''}
         ${g.source ? `<p class="muted small">Fuente: ${g.sourceUrl ? `<a href="${esc(g.sourceUrl)}" target="_blank" rel="noopener">${esc(g.source)}</a>` : esc(g.source)}</p>` : ''}
-        ${related.length ? `<div class="chips">${related.map((o) => `<a class="chip small" href="#w-${o.id}">${esc(o.term)}</a>`).join('')}</div>` : ''}
+        ${related.length ? `<div class="chips"><span class="muted small">Relacionadas:</span>${related.map((o) => `<a class="chip small" href="#w-${o.id}">${esc(o.term)}</a>`).join('')}</div>` : ''}
+        ${also.length ? `<p class="small muted">También aparece en: ${also.map((x) => `<button class="link" data-open-session="${x.id}">${esc(x.title)}</button>`).join(', ')}</p>` : ''}
         <div class="entry-meta">${g.family ? `<span class="dot"></span><span>${esc(shortName(g.family))}</span>` : ''}<span>${fmtDate(g.created)}</span>
           ${s ? `<button class="link" data-open-session="${s.id}">Ver ficha: ${esc(s.title)}</button>` : g.topic ? `<span>De: ${esc(g.topic)}</span>` : ''}
           <button class="link" data-wedit="${g.id}">Editar</button><button class="link danger-text" data-del-word="${g.id}">Eliminar</button></div>

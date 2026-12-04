@@ -49,10 +49,11 @@
           <div class="hero-copy">
             <p class="eyebrow" id="greet">A universe of knowledge</p>
             <h1 class="display" id="heroTitle">Tu mente tiene un universo por descubrir.</h1>
+            <p class="tagline" lang="en">Explore beyond what you know.</p>
             <p class="hero-lede">Cada día, un tema de cualquiera de 19 disciplinas. Lo investigas, lo explicas con tus palabras y se convierte en una estrella de tu universo.</p>
             <div class="hero-actions">
-              <button class="btn primary big spark" id="surpriseBtn"><span>Comenzar a explorar</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></button>
-              <button class="btn ghost big" data-nav="explore">Ver las 19 disciplinas</button>
+              <button class="btn primary big" data-nav="explore"><span>Explorar el universo</span><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button>
+              <button class="btn ghost big spark" id="surpriseBtn"><span>Sorpréndeme</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></button>
             </div>
             <fieldset class="time-pick">
               <legend>Tiempo de investigación</legend>
@@ -103,8 +104,10 @@
         </header>
         <div class="explore-stage">
           <div class="universe-wrap">
+            <div class="world-bar" id="worldBar" hidden><button class="btn ghost small" id="worldBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Universo</button><span class="world-name" id="worldName"></span></div>
             <svg class="universe" id="universeSvg" viewBox="40 0 920 760" aria-label="Mapa de las 19 disciplinas"></svg>
-            <p class="map-legend"><span><i class="lg-ring"></i>Anillo: temas vistos del banco</span><span><i class="lg-line"></i>Líneas: disciplinas vecinas</span></p>
+            <p class="map-legend" id="uLegend"><span><i class="lg-ring"></i>Anillo: temas vistos del banco</span><span><i class="lg-line"></i>Líneas: disciplinas vecinas</span></p>
+            <p class="map-legend" id="wLegend" hidden><span><i class="lg-star done"></i>Completado (con ficha)</span><span><i class="lg-star seen"></i>Visto</span><span><i class="lg-star"></i>Por descubrir</span><span><i class="lg-line"></i>Líneas: comparten un concepto clave</span></p>
           </div>
           <aside class="disc-detail panel" id="discDetail" aria-live="polite"></aside>
         </div>
@@ -244,7 +247,8 @@
         <div class="reflect">
           <p class="eyebrow" id="rTopic"></p>
           <h1 class="display-sm" id="reflectTitle">Antes de explicar, piensa un minuto</h1>
-          <p class="muted">Tres preguntas breves. Responde las que quieras: quedan en tu ficha y ayudan a fijar lo aprendido.</p>
+          <p class="muted">Repasa lo esencial y responde las preguntas que quieras: quedan en tu ficha y ayudan a fijar lo aprendido.</p>
+          <aside class="essentials panel" id="essentials" aria-label="Lo esencial del tema"></aside>
           <form id="reflectForm" class="reflect-form">
             <label><span>¿Qué fue lo más sorprendente?</span><textarea name="surprise" rows="2"></textarea></label>
             <label><span>¿Qué concepto te costó entender?</span><textarea name="hard" rows="2"></textarea></label>
@@ -352,7 +356,7 @@
             <button class="chip" id="libFav" aria-pressed="false">★ Favoritas</button>
             <button class="chip" id="libReview" aria-pressed="false">Para repasar</button>
             <label class="sort">Ordenar
-              <select id="libSort"><option value="new">Más recientes</option><option value="old">Más antiguas</option><option value="score">Mayor índice</option><option value="az">A–Z</option></select>
+              <select id="libSort"><option value="new">Más recientes</option><option value="old">Más antiguas</option><option value="score">Mayor índice</option><option value="az">A–Z</option><option value="fam">Por disciplina</option></select>
             </label>
           </div>
         </div>
@@ -364,7 +368,7 @@
         <header class="page-head">
           <p class="eyebrow">Every idea opens another universe</p>
           <h1 class="display-sm" id="mapTitle">Mapa de conocimiento</h1>
-          <p class="muted">Cada ficha es una estrella. Se unen solo cuando hay un motivo real: un concepto compartido o una mención en tus notas, explicaciones o glosario.</p>
+          <p class="muted">Cada ficha es una estrella. Se unen solo cuando hay un motivo real: un concepto compartido, una mención en tus notas, explicaciones o glosario, o una ruta intelectual en común.</p>
         </header>
         <div class="map-stage">
           <div class="map-wrap panel">
@@ -374,6 +378,7 @@
               <button class="icon-btn" id="mapOut" aria-label="Alejar">−</button>
               <button class="icon-btn" id="mapReset" aria-label="Ver todo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
             </div>
+            <label class="map-sugg"><input type="checkbox" id="mapSugg"> Mostrar sugerencias <span class="muted">(líneas punteadas, sin comprobar)</span></label>
             <p class="map-hint muted small">Arrastra para moverte · pellizca o usa la rueda para acercar</p>
           </div>
           <aside class="map-panel panel" id="mapPanel" aria-live="polite"></aside>

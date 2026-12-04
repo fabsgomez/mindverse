@@ -291,6 +291,22 @@ MV.session = (() => {
     $('#rTopic').textContent = session.topic.title;
     const f = $('#reflectForm');
     for (const k of ['surprise', 'hard', 'example']) f.elements[k].value = session.reflection?.[k] || '';
+    renderEssentials();
+  }
+  // Lo esencial del tema: contenido local del banco + lo que anotaste. Nada se genera con IA.
+  function renderEssentials() {
+    const t = session.topic; const notes = MV.evaluator.normalize(session.notes || '');
+    const concepts = t.keyConcepts || [];
+    const inNotes = concepts.filter((k) => MV.evaluator.mentions(notes, k));
+    const frame = concepts[0] ? MV.UNIVERSE.analogyFrames.cotidiana(concepts[0]) : null;
+    $('#essentials').innerHTML = `
+      <h2 class="mini-title">Lo esencial</h2>
+      ${t.hook ? `<p class="ess-intro">${esc(t.hook)}</p><p class="muted small">De Wikipedia. Contrástalo con tus fuentes.</p>` : ''}
+      <h3 class="mini-title">Conceptos clave <small class="muted">${inNotes.length} de ${concepts.length} en tus notas</small></h3>
+      <div class="chips">${concepts.map((k) => `<span class="chip static small${inNotes.includes(k) ? ' on' : ''}">${inNotes.includes(k) ? '✓ ' : ''}${esc(k)}</span>`).join('')}</div>
+      <h3 class="mini-title">Preguntas orientadoras</h3>
+      <ul class="ess-guides">${t.guides.map((g, i) => `<li class="${session.checks.includes(i) ? 'ok' : ''}">${session.checks.includes(i) ? '<span class="sr-only">Respondida: </span>' : ''}${esc(g)}</li>`).join('')}</ul>
+      ${frame ? `<h3 class="mini-title">Molde para una analogía</h3><ol class="ess-frame">${frame.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}`;
   }
   $('#reflectForm').addEventListener('input', () => {
     const f = $('#reflectForm'); session.reflection = { surprise: f.elements.surprise.value, hard: f.elements.hard.value, example: f.elements.example.value };
@@ -556,7 +572,7 @@ MV.session = (() => {
     const m = ev.metrics || {};
     const note = ev.mode === 'ai'
       ? 'Esta ficha se evaluó con IA en una versión anterior de Mindverse.'
-      : 'Evaluación local heurística: cuenta conceptos clave, preguntas orientadoras, conectores, ejemplos y estructura. No comprueba si lo que dijiste es correcto: eso solo puedes verificarlo con tus fuentes.';
+      : 'Evaluación estructural local: cuenta conceptos clave, preguntas orientadoras, conectores, ejemplos, aplicaciones, estructura y cuánto se mantiene en el tema. No es una verificación de exactitud: no comprueba si lo que dijiste es correcto; eso solo puedes contrastarlo con tus fuentes.';
     const crit = CRIT.map(([k, label]) => {
       const v = ev.scores?.[k];
       return v == null
@@ -567,7 +583,7 @@ MV.session = (() => {
     const indicators = ev.noText ? '' : `<div class="indicators">
       ${ind(m.keyHit, m.keyTotal, 'conceptos clave')}${ind(m.guidesHit, m.guidesTotal, 'preguntas orientadoras')}
       ${ind(m.examples, null, 'ejemplos o analogías')}${ind(m.causal, null, 'conectores causales')}
-      ${ind(m.hedges, null, 'matices (evidencia, debate)')}${ind(m.words, null, 'palabras')}${m.wpm ? ind(m.wpm, null, 'palabras por minuto') : ''}</div>`;
+      ${ind(m.hedges, null, 'matices (evidencia, debate)')}${m.applications != null ? ind(m.applications, null, 'aplicaciones o usos') : ''}${m.coherence != null ? ind(`${m.coherence}%`, null, 'frases centradas en el tema') : ''}${ind(m.structure, null, 'marcas de estructura')}${ind(m.words, null, 'palabras')}${m.wpm ? ind(m.wpm, null, 'palabras por minuto') : ''}</div>`;
     const refl = s.reflection || {};
     const reflItems = [['¿Qué fue lo más sorprendente?', refl.surprise], ['¿Qué concepto te costó entender?', refl.hard], ['¿Cómo lo explicarías con un ejemplo cotidiano?', refl.example]].filter(([, v]) => v?.trim());
     const mins = (x) => Math.max(0, Math.round((x || 0) / 60));

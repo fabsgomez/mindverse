@@ -44,13 +44,37 @@ MV.knowledge = (() => {
           const other = from === A ? B : A;
           if (MV.evaluator.mentions(other.text, g.term)) reasons.push({ kind: 'glossary', text: `La palabra «${g.term}» de tu glosario aparece en «${other.s.title}».` });
         }
+        // Ambas son paradas de una misma ruta intelectual (relación definida a mano en Mindverse)
+        for (const r of MV.UNIVERSE.routes) if (r.steps.includes(A.s.title) && r.steps.includes(B.s.title)) reasons.push({ kind: 'route', text: `Las dos son paradas de la ruta «${r.name}».` });
         if (reasons.length) out.push({ a: A.s.id, b: B.s.id, reasons: reasons.slice(0, 4), strength: reasons.length });
       }
     }
     cache = { sig, edges: out };
     return out;
   }
+  // Concepto clave que comparten dos temas del banco (o null). Base de las líneas de una constelación.
+  function sharedConcept(t1, t2) {
+    const a = new Set((t1.k || []).map(keyOf));
+    return (t2.k || []).find((k) => a.has(keyOf(k)) && !GENERIC.has(keyOf(k)) && keyOf(k).length >= 4) || null;
+  }
   const edgesOf = (id) => edges().filter((e) => e.a === id || e.b === id);
+
+  // Sugerencias de conexión (reglas locales, NO verificadas): fichas de disciplinas vecinas que
+  // todavía no tienen una conexión real. Como máximo una por ficha, para no llenar el mapa de ruido.
+  function suggestedEdges() {
+    const { sessions } = MV.store.get();
+    const real = new Set(edges().map((e) => [e.a, e.b].sort().join('|')));
+    const used = new Set(); const out = [];
+    for (const A of sessions) {
+      if (used.has(A.id)) continue;
+      const near = new Set(MV.UNIVERSE.neighbors[A.family] || []);
+      const B = sessions.find((x) => x.id !== A.id && !used.has(x.id) && near.has(x.family) && !real.has([A.id, x.id].sort().join('|')));
+      if (!B) continue;
+      used.add(A.id); used.add(B.id);
+      out.push({ a: A.id, b: B.id, suggested: true, reasons: [{ kind: 'suggested', text: `Sugerencia: ${MV.fam(A.family).name} y ${MV.fam(B.family).name} son disciplinas vecinas. Mindverse no comprobó una relación entre estos dos temas; si la encuentras, escríbela en una reflexión.` }] });
+    }
+    return out.slice(0, 40);
+  }
 
   // Temas del banco aún no vistos que comparten conceptos o están en disciplinas vecinas
   function suggestions(s, n = 3) {
@@ -72,7 +96,18 @@ MV.knowledge = (() => {
     const list = MV.UNIVERSE.routes.map((r) => ({ ...r, done: r.steps.filter((t) => done.has(t)).length }));
     const completed = list.filter((r) => r.done === r.steps.length).length;
     let free = 3 + completed; // empiezas con 3 rutas; cada ruta completada desbloquea una más
-    for (const r of list) { r.complete = r.done === r.steps.length; r.unlocked = r.done > 0 || free-- > 0; }
+    for (const r of list) {
+      r.complete = r.done === r.steps.length; r.unlocked = r.done > 0 || free-- > 0;
+      const bank = r.steps.map((t) => MV.services.findInBank(t));
+      // Disciplinas que recorre, en orden y sin repetir seguidas
+      r.flow = bank.map((t) => t?.f).filter((f, i, a) => f && f !== a[i - 1]);
+      // Conceptos que comparten dos paradas seguidas (solo si el banco lo respalda)
+      r.links = bank.slice(1).map((t, i) => {
+        const prev = new Map((bank[i]?.k || []).map((k) => [keyOf(k), k]));
+        const shared = (t?.k || []).find((k) => prev.has(keyOf(k)) && !GENERIC.has(keyOf(k)));
+        return shared ? { from: r.steps[i], to: r.steps[i + 1], concept: shared } : null;
+      }).filter(Boolean);
+    }
     return list;
   }
 
@@ -171,5 +206,5 @@ MV.knowledge = (() => {
     };
   }
 
-  return { conceptsOf, edges, edgesOf, suggestions, routes, achievements, stats, pickMessage, snapshot, diffAfterSave, keyOf };
+  return { conceptsOf, edges, edgesOf, suggestedEdges, sharedConcept, suggestions, routes, achievements, stats, pickMessage, snapshot, diffAfterSave, keyOf };
 })();

@@ -39,8 +39,8 @@ public/
     speech.js           transcripción (Web Speech API)
     recorder.js         grabación con pausa, reanudación y reproducción
     ui.js               utilidades de interfaz
-    knowledge.js        conexiones entre fichas, logros, rutas y estadísticas
-    viz.js              esfera, universo de disciplinas, mapa del conocimiento y gráficos
+    knowledge.js        conexiones entre fichas (con motivo), sugerencias rotuladas, logros, rutas y estadísticas
+    viz.js              esfera, universo de disciplinas, constelación de cada disciplina, mapa del conocimiento y gráficos
     session.js          flujo de la sesión
     views.js            inicio, explorar, biblioteca, mapa, glosario, progreso y ajustes
     app.js              navegación, tema y arranque

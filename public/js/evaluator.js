@@ -19,6 +19,7 @@ MV.evaluator = (() => {
   const EXAMPLE = ['por ejemplo', 'como cuando', 'imagina', 'es como', 'un caso', 'un ejemplo', 'pensemos en', 'analogia'];
   const STRUCTURE = ['primero', 'en primer lugar', 'segundo', 'luego', 'despues', 'finalmente', 'en resumen', 'en conclusion', 'para empezar', 'por ultimo'];
   const HEDGE = ['se cree', 'hipotesis', 'no se sabe', 'debate', 'evidencia', 'se discute', 'estudios', 'segun'];
+  const APPLY = ['se usa', 'se utiliza', 'sirve para', 'se aplica', 'aplicacion', 'aplicaciones', 'en la practica', 'en la vida diaria', 'en la vida real', 'hoy en dia', 'se emplea', 'util para', 'en la medicina', 'en las empresas'];
   const FILLERS = ['eh', 'em', 'este', 'o sea', 'osea', 'tipo', 'bueno', 'pues', 'digamos', 'nada'];
 
   const count = (text, list) => list.reduce((a, p) => a + (text.match(new RegExp(`\\b${p}\\b`, 'g')) || []).length, 0);
@@ -33,7 +34,17 @@ MV.evaluator = (() => {
     });
   }
 
-  function heuristic({ transcript, keyConcepts = [], guides = [], speakSeconds = 180, notes = '', approx = false, spoken = true }) {
+  // Coherencia temática: proporción de frases (de 5 palabras o más) que nombran el tema o uno de
+  // sus conceptos. Mide si la explicación se mantiene en el tema, NO si es correcta.
+  function topicCoherence(text, topic, keyConcepts) {
+    // Raíces de 5 letras de las palabras del tema y de sus conceptos («anclaje» también cuenta «anclar»)
+    const roots = [...new Set(normalize(`${topic} ${keyConcepts.join(' ')}`).match(/[a-zñ]{5,}/g) || [])].map((w) => w.slice(0, 5));
+    const sentences = text.split(/[.!?;\n]+/).map((x) => x.trim()).filter((x) => (x.match(/[a-zñ]+/g) || []).length >= 5);
+    if (!sentences.length) return null;
+    return Math.round((sentences.filter((x) => roots.some((r) => x.includes(r))).length / sentences.length) * 100);
+  }
+
+  function heuristic({ topic = '', transcript, keyConcepts = [], guides = [], speakSeconds = 180, notes = '', approx = false, spoken = true }) {
     const text = normalize(transcript);
     const words = text.match(/[a-zñ]+/g) || [];
     const n = words.length;
@@ -58,6 +69,7 @@ MV.evaluator = (() => {
 
     const causal = count(text, CAUSAL), contrast = count(text, CONTRAST), examples = count(text, EXAMPLE);
     const structure = count(text, STRUCTURE), hedges = count(text, HEDGE), fillers = count(text, FILLERS);
+    const applications = count(text, APPLY), coherence = topicCoherence(text, topic, keyConcepts);
     const per100 = (x) => (x / n) * 100;
     const unique = new Set(words.filter((w) => w.length > 3)).size / Math.max(1, words.filter((w) => w.length > 3).length);
 
@@ -83,11 +95,14 @@ MV.evaluator = (() => {
     if (causal >= 3) correct.push('Explicaste relaciones de causa y efecto, no solo definiciones.');
     if (hedges && contrast) correct.push('Distinguiste lo comprobado de lo que sigue en debate.');
     if (guidesHit === guides.length && guides.length) correct.push('Tocaste las tres preguntas orientadoras.');
+    if (applications) correct.push('Mencionaste para qué sirve o dónde se aplica la idea.');
 
     const partial = [];
     if (hit.length && !causal) partial.push('Mencionas conceptos, pero casi no explicas por qué ocurren ni cómo se relacionan.');
     if (coverage > 0 && coverage < 0.5) partial.push('Cubriste menos de la mitad de los conceptos clave del tema.');
     if (!hedges) partial.push('No distinguiste qué está comprobado y qué es hipótesis o debate.');
+    if (!applications) partial.push('No dijiste para qué sirve ni dónde se aplica: conecta la idea con un uso real.');
+    if (coherence != null && coherence < 40) partial.push(`Solo ${coherence} % de tus frases nombra el tema o sus conceptos: revisa si te desviaste.`);
 
     const style = [];
     if (fillerRate > 4) style.push(`Muletillas frecuentes (${fillers} en total): resta claridad.`);
@@ -111,7 +126,7 @@ MV.evaluator = (() => {
       style,
       complement: '',
       newConcepts: hit,
-      metrics: { words: n, wpm: spoken ? Math.round(wpm) : null, fillers, causal, contrast, examples, hedges, structure, keyHit: hit.length, keyTotal: keyConcepts.length, guidesHit, guidesTotal: guides.length },
+      metrics: { words: n, wpm: spoken ? Math.round(wpm) : null, fillers, causal, contrast, examples, hedges, structure, applications, coherence, keyHit: hit.length, keyTotal: keyConcepts.length, guidesHit, guidesTotal: guides.length },
     };
   }
 
