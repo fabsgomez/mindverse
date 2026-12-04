@@ -6,7 +6,8 @@ MV.session = (() => {
   const { $, $$, esc, toast, fmt, fmtDate, words, askConfirm, glyph, reduced, plural } = MV.ui;
   const store = MV.store, svc = MV.services, K = MV.knowledge;
   const RING = 326.7; // circunferencia del anillo (2πr, r = 52)
-  const SPEAK_GOAL = 180; // meta orientativa de 3 minutos
+  let SPEAK_GOAL = 180; // meta orientativa de la explicación (depende de la duración del tema)
+  const plan = () => svc.sessionPlan(session.topic?.minutes);
   const DRAFT_KEY = 'mindverse:draft';
   const show = (v) => MV.app.show(v);
 
@@ -29,7 +30,8 @@ MV.session = (() => {
     }
     pause() { this.paused = true; this.left = Math.max(0, Math.ceil((this.endAt - Date.now()) / 1000)); }
     resume() { this.paused = false; this.endAt = Date.now() + this.left * 1000; }
-    stop() { clearInterval(this.iv); }
+    stop() { clearInterval(this.iv); this.iv = 0; }
+    extend(sec) { this.total += sec; this.left += sec; this.endAt = Date.now() + this.left * 1000; if (!this.iv) this.start(); else this.tick(true); }
     elapsed() { return this.total - this.left; }
   }
   const setRing = (el, f) => { el.style.strokeDashoffset = String(RING * (1 - Math.max(0, Math.min(1, f)))); };
@@ -71,7 +73,7 @@ MV.session = (() => {
     catch (e) {
       clearInterval(surprise.iv);
       if (e.code === 'exhausted') { showExhausted(); return; }
-      toast(e.message || 'No pude preparar un tema. Intenta otra vez.'); show(opts.family ? 'explore' : 'home'); return;
+      toast(e.message || 'No pude preparar un tema. Intenta otra vez.', 'long'); show('home'); return;
     }
     const min = opts.title ? 700 : 1500;
     await new Promise((r) => setTimeout(r, Math.max(0, min - (Date.now() - started))));
@@ -83,7 +85,7 @@ MV.session = (() => {
   }
   function showExhausted() {
     $('#reel').hidden = true; $('#topicCard').hidden = true; $('#exhausted').hidden = false;
-    $('#exhaustedText').textContent = `Ya exploraste ${store.get().seenTopics.length} temas y Mindverse no repite ninguno. Sin conexión no se pueden traer artículos nuevos de Wikipedia: vuelve a intentarlo cuando tengas internet.`;
+    $('#exhaustedText').textContent = 'Ya descubriste todos los temas del banco de Mindverse. Puedes volver a estudiar cualquiera desde tu biblioteca o explorar un artículo al azar con la serendipia.';
   }
 
   function renderTopic(t) {
@@ -93,6 +95,9 @@ MV.session = (() => {
     $('#view-topic').style.setProperty('--disc', color);
     $('#tDisc').innerHTML = `${glyph(t.family)}${esc(t.discipline)}`;
     $('#tLevel').textContent = t.level;
+    const p = svc.sessionPlan(t.minutes);
+    $('#tDur').textContent = `${p.minutes} min`;
+    $('#tPlan').textContent = `Sesión de unos ${p.minutes} minutos: investigar ${p.research} · comprender ${p.reflect} · explicar ${String(p.explain).replace('.', ',')} · evaluar y guardar ${String(p.close).replace('.', ',')}. Es una estimación: puedes tomarte más tiempo.`;
     $('#tTitle').textContent = t.title;
     $('#tQuestion').textContent = t.question;
     const hook = $('#tHook');
@@ -103,12 +108,11 @@ MV.session = (() => {
     $('#tWhy').textContent = t.why || '';
     $('#tGuides').innerHTML = t.guides.map((g) => `<li>${esc(g)}</li>`).join('');
     $('#tLearn').textContent = t.learn || '';
-    $('#startBtn').textContent = `Investigar ${store.get().settings.minutes} minutos`;
+    $('#startBtn').textContent = `Empezar · ${p.minutes} min`;
     card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
     scrollTo(0, 0); $('#startBtn').focus({ preventScroll: true });
   }
   $('#tHookMore').addEventListener('click', () => { $('#tHook').classList.remove('clamped'); $('#tHookMore').hidden = true; });
-  $('#anotherBtn').addEventListener('click', () => surprise({ excludeFamily: session.topic?.family, excludeTitle: session.topic?.title }));
   $('#backHomeBtn').addEventListener('click', () => show('home'));
   $('#startBtn').addEventListener('click', () => startStudy());
 
@@ -116,7 +120,8 @@ MV.session = (() => {
   function startStudy(leftSeconds) {
     const t = session.topic;
     if (!session.stage) { segs = []; MV.audioDb.del('draft'); } // empieza un borrador nuevo
-    session.total = session.total || store.get().settings.minutes * 60;
+    session.total = session.total || plan().research * 60;
+    $('#timeUpNote').hidden = true;
     session.stage = 'study';
     session.startedAt = session.startedAt || Date.now();
     show('study'); setStep('study');
@@ -143,7 +148,7 @@ MV.session = (() => {
       $('#studyBar').style.width = `${(1 - l / session.total) * 100}%`;
       $('#studyRing').classList.toggle('low', l <= 60);
       if (l % 10 === 0) saveDraft();
-    }, () => finishStudy(true));
+    }, () => { $('#timeUpNote').hidden = false; toast('Se cumplió el tiempo estimado. Puedes seguir investigando.'); saveDraft(); });
     timer.left = left;
     timer.start();
     saveDraft();
@@ -158,10 +163,14 @@ MV.session = (() => {
     session.researchSeconds = timer ? timer.elapsed() : session.total;
     timer?.stop(); timer = null; session.left = 0;
     session.notes = $('#notes').value;
-    if (auto) toast('Se acabó el tiempo de investigación.');
     showReflect();
   }
   $('#finishEarlyBtn').addEventListener('click', () => finishStudy(false));
+  $('#moreTimeBtn').addEventListener('click', () => {
+    if (!timer) return;
+    timer.extend(300); session.total = timer.total; $('#timeUpNote').hidden = true; saveDraft();
+    toast('5 minutos más de investigación');
+  });
   $('#pauseBtn').addEventListener('click', () => {
     if (!timer) return;
     if (timer.paused) { timer.resume(); setPaused(false); } else { timer.pause(); setPaused(true); saveDraft(); }
@@ -291,6 +300,9 @@ MV.session = (() => {
     $('#rTopic').textContent = session.topic.title;
     const f = $('#reflectForm');
     for (const k of ['surprise', 'hard', 'example']) f.elements[k].value = session.reflection?.[k] || '';
+    // Menos preguntas en los temas breves: la reflexión se ajusta a la duración
+    const nq = plan().questions;
+    ['surprise', 'hard', 'example'].forEach((k, i) => { f.elements[k].closest('label').hidden = i >= nq && !session.reflection?.[k]; });
     renderEssentials();
   }
   // Lo esencial del tema: contenido local del banco + lo que anotaste. Nada se genera con IA.
@@ -324,6 +336,8 @@ MV.session = (() => {
     show('speak'); setStep('speak');
     $('#view-speak').style.setProperty('--disc', MV.fam(session.topic.family).color);
     $('#spTopic').textContent = session.topic.title;
+    SPEAK_GOAL = Math.round(plan().explain * 60);
+    $('#speakGoal').textContent = `Meta: unos ${String(plan().explain).replace('.', ',')} minutos (unas ${plan().words} palabras). Es una guía: no hace falta hacerlo de corrido, puedes pausar y retomar.`;
     $('#explanation').value = session.explanation || '';
     updateExplainCount();
     $('#speakWarn').hidden = true;
@@ -530,13 +544,13 @@ MV.session = (() => {
     const speakSeconds = Math.round((segMs() + (session.explainMs || 0)) / 1000);
     const ev = svc.evaluate({
       topic: t.title, guides: t.guides, keyConcepts: t.keyConcepts, notes: session.notes,
-      transcript: session.explanation, speakSeconds: Math.max(speakSeconds, 1), approx: t.origin === 'serendipia',
+      transcript: session.explanation, speakSeconds: Math.max(speakSeconds, 1), approx: t.origin === 'serendipia', targetWords: plan().words,
       spoken: spoken && session.mode !== 'text',
     });
     const before = K.snapshot();
     await new Promise((r) => setTimeout(r, reduced() ? 0 : 900));
     const saved = store.addSession({
-      date: Date.now(), title: t.title, family: t.family, discipline: t.discipline, level: t.level,
+      date: Date.now(), topicId: t.id || null, minutes: t.minutes, title: t.title, family: t.family, discipline: t.discipline, level: t.level,
       question: t.question, guides: t.guides, keyConcepts: t.keyConcepts, origin: t.origin,
       summary: t.hook || '', extract: t.extract || '', wikiUrl: t.wiki?.url || '',
       researchSeconds: session.researchSeconds || 0, speakSeconds,
@@ -628,20 +642,21 @@ MV.session = (() => {
       ${s.notes ? `<details class="panel transcript-box"><summary>Tus notas</summary><p>${esc(s.notes)}</p></details>` : ''}
       ${s.sources?.length ? `<div class="panel"><h3>Fuentes</h3><ul class="src-list">${s.sources.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></li>`).join('')}</ul></div>` : ''}
       ${next.length ? `<div class="panel"><h3>Para seguir explorando</h3><div class="sugg">${next.map((x) => `<button class="sugg-item" data-start-title="${esc(x.t.t)}" style="--c:${MV.fam(x.t.f).color}"><span class="dot"></span><span>${esc(x.t.t)}<small>${esc(x.why)}</small></span></button>`).join('')}</div></div>` : ''}
-      ${diff ? `<div class="report-actions"><button class="btn primary" data-again>Otro tema</button><button class="btn ghost" data-open-session="${s.id}">Abrir la ficha</button><button class="btn ghost" data-nav="map">Ver en el mapa</button></div>` : ''}`;
+      ${diff ? `<div class="report-actions"><button class="btn primary" data-nav="home">Volver al inicio</button><button class="btn ghost" data-open-session="${s.id}">Abrir la ficha</button><button class="btn ghost" data-nav="map">Ver en el mapa</button></div>` : ''}`;
   }
   function animateReport(root) {
     $$('.bar i', root).forEach((b) => { b.style.width = `${b.dataset.w}%`; });
     const r = $('.score-ring .ring-fg', root); if (r) setRing(r, Number(r.dataset.score) / 100);
   }
   document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-again]')) surprise();
     const st = e.target.closest('[data-start-title]');
     if (st) { if ($('#modal').open) $('#modal').close(); startTopic(st.dataset.startTitle); }
   });
 
   // Empezar un tema concreto (desde una ruta, una disciplina o una pregunta curiosa)
   async function startTopic(title) {
+    const id = MV.daily.idOfTitle(title);
+    if (id && !MV.daily.canAccess(id)) { toast('Este tema todavía no se desbloquea: cada día se revela uno nuevo.'); return; }
     if (active() && !(await askConfirm('Tienes una sesión en curso. ¿Dejarla para después? Tu borrador se conserva.', 'Empezar otro tema'))) return;
     await stopAll();
     surprise({ title });

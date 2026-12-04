@@ -44,7 +44,7 @@ MV.evaluator = (() => {
     return Math.round((sentences.filter((x) => roots.some((r) => x.includes(r))).length / sentences.length) * 100);
   }
 
-  function heuristic({ topic = '', transcript, keyConcepts = [], guides = [], speakSeconds = 180, notes = '', approx = false, spoken = true }) {
+  function heuristic({ targetWords = 220, topic = '', transcript, keyConcepts = [], guides = [], speakSeconds = 180, notes = '', approx = false, spoken = true }) {
     const text = normalize(transcript);
     const words = text.match(/[a-zñ]+/g) || [];
     const n = words.length;
@@ -77,7 +77,7 @@ MV.evaluator = (() => {
     const tri = {}; let repeats = 0;
     for (let i = 0; i < words.length - 2; i++) { const k = words.slice(i, i + 3).join(' '); tri[k] = (tri[k] || 0) + 1; if (tri[k] === 2) repeats++; }
 
-    const lengthFactor = Math.min(1, n / 220); // 3 min a ritmo natural ≈ 300-450 palabras
+    const lengthFactor = Math.min(1, n / targetWords); // la extensión esperada depende de la duración del tema
     const comprension = clamp(10 * (0.7 * coverage + 0.3 * lengthFactor));
     const fillerRate = per100(fillers);
     // El ritmo solo tiene sentido si se habló; en un texto escrito no se mide

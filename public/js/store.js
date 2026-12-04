@@ -7,12 +7,13 @@ MV.store = (() => {
   const empty = () => ({
     sessions: [],      // fichas de aprendizaje
     glossary: [],      // palabras guardadas
-    settings: { theme: 'auto', name: '', reminderTime: '', reminderOn: false, minutes: 10, transcribe: true },
+    settings: { theme: 'auto', name: '', reminderTime: '', reminderOn: false, minutes: 10, transcribe: true, weeklyGoal: 3 },
     seenTopics: [],    // títulos ya mostrados: nunca se vuelven a mostrar
     extraTopics: [],   // temas extra guardados por versiones anteriores (se siguen usando)
     achSeen: [],       // logros que ya se mostraron como «nuevos»
     mapSeen: [],       // fichas que ya aparecieron en el mapa (las nuevas se iluminan)
     msgSeen: [],       // mensajes de motivación recientes (para no repetirlos)
+    daily: null,       // calendario de descubrimientos (lo administra daily.js)
   });
   let memory = null;   // respaldo si localStorage no está disponible
   let lastError = '';

@@ -1,6 +1,6 @@
 # MINDVERSE — Tu mente tiene un universo por descubrir
 
-Un tema de cualquiera de 19 disciplinas → investigación guiada (5, 10, 15 o 20 min) → una breve reflexión → explicación con tu voz (grabada), por escrito o dictada → evaluación honesta → ficha en tu biblioteca, conectada con lo que ya aprendiste.
+Cada día se desbloquea un tema nuevo de alguna de las 19 disciplinas → investigación guiada (5, 10, 15 o 20 min según el tema) → una breve reflexión → explicación con tu voz (grabada), por escrito o dictada → evaluación honesta → ficha en tu biblioteca, conectada con lo que ya aprendiste.
 
 **Publicado en:** https://fabsgomez.github.io/mindverse/
 
@@ -12,6 +12,18 @@ Mindverse no usa inteligencia artificial, claves de API ni servidor propio. Todo
 - Las únicas conexiones externas son a la API pública de **Wikipedia en español** (introducciones, búsquedas y definiciones) y a los buscadores académicos que la persona decide abrir (Google Académico, SciELO, PubMed, arXiv, Stanford Encyclopedia of Philosophy, SSRN).
 - La transcripción por voz usa el reconocimiento del propio navegador. En Chrome y Edge ese servicio procesa el audio en servidores de Google o Microsoft; la app lo avisa. La grabación (MediaRecorder) nunca se envía.
 - Sin conexión, la versión publicada sigue funcionando gracias a un service worker: banco de temas, notas, biblioteca, mapa y evaluación local.
+
+## Descubrimiento diario
+
+- Cada día calendario se revela un tema nuevo del banco. Los de días anteriores quedan como **descubiertos** y se pueden estudiar cuando quieras; los futuros están **por descubrir** y no se pueden abrir.
+- El orden es fijo, ecléctico y sin repetidos: en cada ciclo pasan las 19 disciplinas. Si no entras varios días, al volver se desbloquean todos los que te perdiste.
+- Cada tema tiene una duración estimada fija (5, 10, 15 o 20 min) según su complejidad. La sesión reparte ese tiempo entre investigar, reflexionar y explicar; si necesitas más, puedes seguir.
+- **Protección de la fecha (sin servidor propio, con límites):** con internet, la fecha se comprueba con la hora pública de Wikipedia, así que adelantar el reloj no sirve. Sin internet se avanza como máximo un día más allá de la última fecha comprobada. Atrasar el reloj nunca vuelve a bloquear nada. Cambiar la zona horaria puede adelantar como mucho un día, y quien edite a mano el almacenamiento del navegador puede saltarse todo. La lógica está en `public/js/daily.js`, separada para poder conectar un servidor en el futuro.
+
+### Qué necesita internet
+
+- Comprobar la fecha (Wikipedia), las introducciones y definiciones de Wikipedia, los temas de serendipia y los enlaces académicos.
+- Todo lo demás (tema del día, sesión, grabación, escritura, evaluación, biblioteca, mapa y progreso) funciona sin conexión.
 
 ## Cómo verlo en tu computadora
 
@@ -34,6 +46,7 @@ public/
     store.js            fichas, glosario y ajustes (localStorage)
     audio-db.js         grabaciones (IndexedDB)
     variety.js          elige disciplina y tema sin repetir
+    daily.js            descubrimiento diario: calendario, estados y comprobación de fecha
     evaluator.js        evaluación heurística local (declara lo que no puede verificar)
     services.js         Wikipedia, pistas, moldes de analogías y enlaces académicos
     speech.js           transcripción (Web Speech API)
@@ -46,11 +59,13 @@ public/
     app.js              navegación, tema y arranque
 server/server.js        servidor local mínimo (solo archivos)
 scripts/check-topics.js revisa el banco de temas y las rutas
+scripts/test-daily.js   pruebas del descubrimiento diario con un reloj simulado
 ```
 
 ## Comandos
 
 - `npm run check:topics` — cuenta temas por disciplina, detecta repetidos y comprueba que las rutas usen temas del banco.
+- `npm run test:daily` — prueba el desbloqueo diario: cambio de día, días perdidos, reloj adelantado o atrasado, zona horaria, datos antiguos y copia restaurada.
 - `npm run build:single` — genera `dist/mindverse.html`, un solo archivo para usar sin servidor.
 
 ## Publicación

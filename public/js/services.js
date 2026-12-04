@@ -55,6 +55,17 @@ MV.services = (() => {
   }
 
   const levelName = (n) => ['Básico', 'Intermedio', 'Avanzado'][(n || 1) - 1];
+
+  // Reparto del tiempo estimado de un tema entre las etapas de la sesión (minutos).
+  // Es una guía, no un cronómetro obligatorio: la persona puede seguir si necesita más tiempo.
+  // questions: preguntas de reflexión; words: extensión esperada de la explicación.
+  const PLANS = {
+    5: { research: 2, reflect: 1, explain: 1.5, close: 0.5, questions: 1, words: 80 },
+    10: { research: 4, reflect: 2, explain: 3, close: 1, questions: 2, words: 150 },
+    15: { research: 7, reflect: 2, explain: 4.5, close: 1.5, questions: 3, words: 220 },
+    20: { research: 10, reflect: 3, explain: 5, close: 2, questions: 3, words: 300 },
+  };
+  const sessionPlan = (m) => ({ minutes: PLANS[m] ? m : 15, ...(PLANS[m] || PLANS[15]) });
   const findInBank = (title) => [...MV.BANK, ...MV.store.get().extraTopics].find((t) => t.t === title);
 
   // «Por qué vale la pena»: se arma con datos del propio tema, sin inventar afirmaciones
@@ -67,7 +78,7 @@ MV.services = (() => {
     let wiki = null;
     try { wiki = await wikiSummary(t.w); } catch { /* sin conexión: seguimos con el banco */ }
     return {
-      title: t.t, family: t.f, discipline: MV.fam(t.f).name, level: levelName(t.n),
+      id: t.id, minutes: t.m, title: t.t, family: t.f, discipline: MV.fam(t.f).name, level: levelName(t.n),
       hook: wiki?.extract ? firstSentences(wiki.extract, 3) : '',
       extract: wiki?.extract || '',
       question: t.q, guides: t.g, keyConcepts: t.k, why: whyText(t),
@@ -79,7 +90,7 @@ MV.services = (() => {
   async function topicSerendipia() {
     const a = await wikiRandom();
     return {
-      title: a.title, family: 'ser', discipline: MV.SERENDIPIA.name, level: 'Variable',
+      id: null, minutes: 15, title: a.title, family: 'ser', discipline: MV.SERENDIPIA.name, level: 'Variable',
       hook: firstSentences(a.extract, 3), extract: a.extract,
       question: `¿Por qué existe —o por qué importa— «${a.title}»?`,
       guides: [`¿Qué es exactamente «${a.title}» y a qué disciplina pertenece?`, '¿Cuál es su origen o contexto histórico?', '¿Con qué otros conceptos que ya conoces se conecta?'],
@@ -90,25 +101,18 @@ MV.services = (() => {
     };
   }
 
-  // Elige un tema sin repetir. opts: family (forzar disciplina), excludeFamily, excludeTitle, title (uno concreto)
-  async function newTopic({ excludeFamily, excludeTitle, family: forced, title } = {}) {
-    if (title) {
-      const t = findInBank(title);
-      if (!t) throw new Error('Ese tema ya no está disponible.');
-      return topicFromBank(t);
+  // Prepara un tema. Los temas del banco solo se abren si el calendario diario ya los desbloqueó
+  // (el de hoy o uno de días anteriores). opts: title (uno concreto) o serendipia (Wikipedia al azar).
+  // Sin opciones, devuelve el descubrimiento de hoy.
+  async function newTopic({ title, serendipia } = {}) {
+    if (serendipia) {
+      try { return await topicSerendipia(); }
+      catch { throw Object.assign(new Error('La serendipia necesita conexión a internet.'), { code: 'offline' }); }
     }
-    // De vez en cuando, un artículo aleatorio de Wikipedia (solo con conexión y tras la primera sesión)
-    const allowSer = !forced && online() && excludeFamily !== 'ser' && MV.store.get().sessions.length > 0;
-    if (allowSer && Math.random() < 0.08) { try { return await topicSerendipia(); } catch { /* sin red */ } }
-
-    let family = forced && MV.variety.pickLocalTopic(forced, excludeTitle) ? forced : MV.variety.pickFamily(excludeFamily, true);
-    let local = family && MV.variety.pickLocalTopic(family, excludeTitle);
-    if (!local && !forced) { family = MV.variety.pickFamily(null, true); local = family && MV.variety.pickLocalTopic(family, excludeTitle); }
-    if (local) return topicFromBank(local);
-    if (forced) throw Object.assign(new Error('Ya viste todos los temas de esta disciplina.'), { code: 'family-exhausted' });
-    // Banco agotado: Wikipedia aleatoria no se acaba nunca
-    try { const t = await topicSerendipia(); return { ...t, notice: 'Viste todos los temas del banco: este viene de un artículo aleatorio de Wikipedia.' }; }
-    catch { throw Object.assign(new Error('Ya viste todos los temas disponibles.'), { code: 'exhausted' }); }
+    const t = title ? findInBank(title) : MV.daily.today().topic;
+    if (!t) throw Object.assign(new Error('Ya descubriste todos los temas del banco.'), { code: 'exhausted' });
+    if (t.id && !MV.daily.canAccess(t.id)) throw Object.assign(new Error('Este tema todavía no se desbloquea: cada día se revela uno nuevo.'), { code: 'locked' });
+    return topicFromBank(t);
   }
 
   async function research(topic, query) {
@@ -175,5 +179,5 @@ MV.services = (() => {
     return links;
   }
 
-  return { online, newTopic, findInBank, research, hint, explain, evaluate, define, academicLinks, wikiSearch, wikiSummary, saveFile, levelName };
+  return { online, newTopic, findInBank, sessionPlan, research, hint, explain, evaluate, define, academicLinks, wikiSearch, wikiSummary, saveFile, levelName };
 })();

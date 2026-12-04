@@ -63,9 +63,18 @@ MV.app = (() => {
     $('#netNote').textContent = on ? 'Sin IA · tus datos se quedan en este navegador' : 'Sin conexión · el banco de temas, tus notas y tu biblioteca siguen disponibles';
     document.body.classList.toggle('offline', !on);
   }
-  addEventListener('online', () => { netStatus(); toast('Conexión recuperada'); });
+  addEventListener('online', () => { netStatus(); toast('Conexión recuperada'); MV.daily.verify().then((c) => c && newDay()); });
   addEventListener('offline', () => { netStatus(); toast('Sin conexión: Wikipedia no estará disponible, pero puedes seguir con tu sesión.', 'long'); });
   addEventListener('mv:storage-error', (e) => toast(`${e.detail} Exporta una copia desde Ajustes.`, 'long'));
+
+  // ---------- Descubrimiento diario: cambio de día mientras la app está abierta ----------
+  function newDay() {
+    if (MV.session.active()) return; // no interrumpe una sesión; se verá al volver al inicio
+    toast('Se desbloqueó un nuevo descubrimiento.');
+    MV.views.refreshActive();
+  }
+  setInterval(() => { if (MV.daily.sync()) newDay(); }, 30_000);
+  addEventListener('visibilitychange', () => { if (!document.hidden && MV.daily.sync()) newDay(); });
 
   // ---------- Recordatorio (solo mientras la app está abierta) ----------
   setInterval(() => {
@@ -82,6 +91,9 @@ MV.app = (() => {
   // ---------- Arranque ----------
   applyTheme();
   netStatus();
+  MV.daily.init();
+  // La fecha se confirma con la hora pública de Wikipedia (si hay internet); ver daily.js
+  MV.daily.verify().then((changed) => { if (changed) newDay(); else MV.views.refreshActive(); });
   // Los logros conseguidos antes de esta versión no se celebran de golpe
   if (!store.get().achSeen?.length && store.get().sessions.length) store.setList('achSeen', MV.knowledge.achievements().filter((a) => a.done).map((a) => a.id));
   // Modo sin conexión: guarda la app en caché. Solo en la versión publicada (no con doble clic

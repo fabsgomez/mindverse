@@ -76,12 +76,12 @@ MV.knowledge = (() => {
     return out.slice(0, 40);
   }
 
-  // Temas del banco aún no vistos que comparten conceptos o están en disciplinas vecinas
+  // Temas ya desbloqueados (de hoy o de días anteriores) que aún no estudias y que comparten
+  // conceptos o están en disciplinas vecinas. Nunca sugiere temas futuros.
   function suggestions(s, n = 3) {
-    const seen = new Set(MV.store.get().seenTopics.map(MV.variety.norm));
     const keys = new Set(conceptsOf(s).map(keyOf));
     const near = new Set(MV.UNIVERSE.neighbors[s.family] || []);
-    const pool = MV.BANK.filter((t) => !seen.has(MV.variety.norm(t.t)) && t.t !== s.title).map((t) => {
+    const pool = MV.BANK.filter((t) => t.t !== s.title && ['today', 'discovered'].includes(MV.daily.stateOf(t.id))).map((t) => {
       const shared = t.k.filter((k) => keys.has(keyOf(k)) && !GENERIC.has(keyOf(k)));
       const score = shared.length * 3 + (t.f === s.family ? 1 : 0) + (near.has(t.f) ? 1.5 : 0) + Math.random() * 0.5;
       const why = shared.length ? `Comparte «${shared[0]}»` : t.f === s.family ? 'Misma disciplina' : near.has(t.f) ? `Disciplina vecina: ${MV.fam(t.f).name}` : '';
@@ -94,10 +94,9 @@ MV.knowledge = (() => {
   function routes() {
     const done = new Set(MV.store.get().sessions.map((s) => s.title));
     const list = MV.UNIVERSE.routes.map((r) => ({ ...r, done: r.steps.filter((t) => done.has(t)).length }));
-    const completed = list.filter((r) => r.done === r.steps.length).length;
-    let free = 3 + completed; // empiezas con 3 rutas; cada ruta completada desbloquea una más
+    // Las rutas ya no se bloquean: sus paradas se revelan con el descubrimiento diario
     for (const r of list) {
-      r.complete = r.done === r.steps.length; r.unlocked = r.done > 0 || free-- > 0;
+      r.complete = r.done === r.steps.length; r.unlocked = true;
       const bank = r.steps.map((t) => MV.services.findInBank(t));
       // Disciplinas que recorre, en orden y sin repetir seguidas
       r.flow = bank.map((t) => t?.f).filter((f, i, a) => f && f !== a[i - 1]);

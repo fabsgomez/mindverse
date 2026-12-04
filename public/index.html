@@ -45,37 +45,28 @@
       <!-- ================= INICIO ================= -->
       <section class="view" id="view-home" aria-labelledby="heroTitle">
         <div class="hero">
-          <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
           <div class="hero-copy">
             <p class="eyebrow" id="greet">A universe of knowledge</p>
             <h1 class="display" id="heroTitle">Tu mente tiene un universo por descubrir.</h1>
-            <p class="tagline" lang="en">Explore beyond what you know.</p>
-            <p class="hero-lede">Cada día, un tema de cualquiera de 19 disciplinas. Lo investigas, lo explicas con tus palabras y se convierte en una estrella de tu universo.</p>
-            <div class="hero-actions">
-              <button class="btn primary big" data-nav="explore"><span>Explorar el universo</span><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button>
-              <button class="btn ghost big spark" id="surpriseBtn"><span>Sorpréndeme</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></button>
-            </div>
-            <fieldset class="time-pick">
-              <legend>Tiempo de investigación</legend>
-              <div class="chips" id="timeChips">
-                <button class="chip" data-min="5">5 min</button><button class="chip" data-min="10">10 min</button><button class="chip" data-min="15">15 min</button><button class="chip" data-min="20">20 min</button>
-              </div>
-            </fieldset>
+            <p class="tagline" lang="en">Unlock eclectic wisdom.</p>
+            <p class="hero-lede">Un descubrimiento cada día. Un universo de conocimiento que se expande con cada tema que estudias.</p>
+            <article class="daily-card" id="dailyCard" aria-labelledby="dailyTitle"></article>
           </div>
-          <div class="hero-side">
-            <div class="discoveries" id="discoveries"></div>
-            <div class="curious" aria-live="polite">
-              <p class="curious-label">Pregunta curiosa</p>
-              <p class="curious-q" id="curiousQ"></p>
-              <button class="link" id="curiousGo">Investigar esta pregunta</button>
-            </div>
-          </div>
+          <figure class="sphere-stage">
+            <canvas class="hero-canvas" id="heroCanvas" role="img" aria-label="Esfera del conocimiento"></canvas>
+            <figcaption class="sphere-caption" id="sphereCaption"></figcaption>
+          </figure>
         </div>
 
         <div class="resume panel" id="resumeBox" hidden>
           <p>Tienes una sesión sin terminar: <strong id="resumeTitle"></strong> <span class="muted" id="resumeStage"></span></p>
           <div class="row"><button class="btn primary small" id="resumeBtn">Retomar</button><button class="btn ghost small" id="discardBtn">Descartar</button></div>
         </div>
+
+        <section class="days" aria-labelledby="daysTitle">
+          <div class="panel-head"><h2 id="daysTitle">Tu recorrido</h2><span class="muted small" id="daysMeta"></span></div>
+          <ol class="days-strip" id="daysStrip"></ol>
+        </section>
 
         <p class="insight" id="homeMsg"></p>
 
@@ -107,14 +98,14 @@
             <div class="world-bar" id="worldBar" hidden><button class="btn ghost small" id="worldBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Universo</button><span class="world-name" id="worldName"></span></div>
             <svg class="universe" id="universeSvg" viewBox="40 0 920 760" aria-label="Mapa de las 19 disciplinas"></svg>
             <p class="map-legend" id="uLegend"><span><i class="lg-ring"></i>Anillo: temas vistos del banco</span><span><i class="lg-line"></i>Líneas: disciplinas vecinas</span></p>
-            <p class="map-legend" id="wLegend" hidden><span><i class="lg-star done"></i>Completado (con ficha)</span><span><i class="lg-star seen"></i>Visto</span><span><i class="lg-star"></i>Por descubrir</span><span><i class="lg-line"></i>Líneas: comparten un concepto clave</span></p>
+            <p class="map-legend" id="wLegend" hidden><span><i class="lg-star done"></i>Estudiado</span><span><i class="lg-star today"></i>Hoy</span><span><i class="lg-star seen"></i>Descubierto</span><span><i class="lg-star"></i>Por descubrir (oculto)</span><span><i class="lg-line"></i>Líneas: comparten un concepto clave</span></p>
           </div>
           <aside class="disc-detail panel" id="discDetail" aria-live="polite"></aside>
         </div>
         <h2 class="section-title">Las 19 disciplinas</h2>
         <div class="disc-grid" id="discList"></div>
         <h2 class="section-title" id="routes">Rutas intelectuales</h2>
-        <p class="muted section-sub">Cinco temas encadenados. Empiezas con tres rutas abiertas; cada ruta que completas abre una nueva.</p>
+        <p class="muted section-sub">Cinco temas encadenados. Cada parada se revela cuando su tema llega en tu descubrimiento diario; las que ya descubriste puedes estudiarlas cuando quieras.</p>
         <div class="route-list" id="routesList"></div>
       </section>
 
@@ -134,9 +125,11 @@
           <div class="topic-meta">
             <span class="disc" id="tDisc"></span>
             <span class="level" id="tLevel"></span>
+            <span class="dur" id="tDur"></span>
           </div>
           <h1 class="topic-title" id="tTitle"></h1>
           <blockquote class="question"><p class="q-label">La pregunta central</p><p class="q-text" id="tQuestion"></p></blockquote>
+          <p class="plan-line" id="tPlan"></p>
           <div class="topic-cols">
             <div>
               <h2 class="mini-title">Introducción</h2>
@@ -154,7 +147,6 @@
           </div>
           <div class="topic-actions action-bar">
             <button class="btn primary" id="startBtn">Empezar a investigar</button>
-            <button class="btn ghost" id="anotherBtn">Otro tema</button>
             <button class="btn ghost" id="backHomeBtn">Volver</button>
           </div>
         </article>
@@ -173,11 +165,13 @@
             <div class="progress-line" aria-hidden="true"><i id="studyBar"></i></div>
           </div>
           <div class="study-controls action-bar">
+            <button class="btn ghost small" id="moreTimeBtn" aria-label="Agregar 5 minutos de investigación">+5 min</button>
             <button class="btn ghost small" id="pauseBtn">Pausar</button>
             <button class="btn primary small" id="finishEarlyBtn">Terminar y reflexionar</button>
           </div>
         </header>
         <p class="paused-note" id="pausedNote" hidden>En pausa. Tu progreso está guardado; puedes cerrar y volver después.</p>
+        <p class="paused-note" id="timeUpNote" hidden>Se cumplió el tiempo estimado de investigación. Es una guía, no un límite: sigue si lo necesitas (o suma 5 minutos) y pasa a reflexionar cuando estés lista.</p>
 
         <div class="study-grid">
           <aside class="study-side">
@@ -267,7 +261,7 @@
           <p class="eyebrow" id="spTopic"></p>
           <h1 class="display-sm" id="speakTitle">Explícalo como si se lo enseñaras a alguien</h1>
           <ul class="speak-tips"><li>Empieza por la idea central y luego el porqué.</li><li>Usa un ejemplo propio.</li><li>Di qué está comprobado y qué sigue en debate.</li></ul>
-          <p class="muted small">Meta: unos 3 minutos. No hace falta hacerlo de corrido: puedes pausar y retomar.</p>
+          <p class="muted small" id="speakGoal">Meta: unos 3 minutos. No hace falta hacerlo de corrido: puedes pausar y retomar.</p>
 
           <div class="mode-tabs" role="tablist" aria-label="Forma de explicar">
             <button role="tab" class="mode-tab" data-mode="audio" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Grabar audio</button>
@@ -419,6 +413,7 @@
           <h1 class="display-sm" id="progTitle">Progreso</h1>
           <p class="insight" id="progMsg"></p>
         </header>
+        <section class="lifeos panel" id="lifeOs" aria-label="Tu semana"></section>
         <div class="stats" id="progStats"></div>
         <div class="dash">
           <article class="panel">
@@ -485,9 +480,12 @@
             <div id="serviceStatus" class="service-status"></div>
           </div>
           <div class="panel">
-            <h2>Temas</h2>
+            <h2>Descubrimiento diario</h2>
             <p id="topicsLeft"></p>
-            <p class="muted small">Los temas nunca se repiten. Cuando se acaben los del banco, Mindverse sigue con artículos aleatorios de Wikipedia.</p>
+            <p class="muted small">Cada día calendario se desbloquea un tema nuevo del banco, en un orden fijo que mezcla las 19 disciplinas y nunca repite. Los días anteriores siguen disponibles aunque no hayas entrado. Cada tema trae su duración estimada (5, 10, 15 o 20 minutos), que nunca cambia.</p>
+            <details class="small"><summary>Cómo se protege la fecha (y sus límites)</summary>
+              <p class="muted small">Con internet, Mindverse confirma la fecha con la hora pública de Wikipedia, así que adelantar el reloj del dispositivo no desbloquea temas. Sin internet, avanza como máximo un día más allá de la última fecha confirmada. Atrasar el reloj nunca vuelve a bloquear lo ya descubierto. Como todo corre en tu navegador, no es una protección de servidor: cambiar la zona horaria puede adelantar un día, y quien edite el almacenamiento del navegador puede saltársela.</p>
+            </details>
           </div>
           <div class="panel">
             <h2>Tus datos</h2>
@@ -502,7 +500,7 @@
           </div>
           <div class="panel about">
             <h2>Cómo funciona Mindverse</h2>
-            <p class="muted small">Mindverse no usa inteligencia artificial ni claves de API, y no tiene servidor propio: todo corre en tu navegador. Las únicas conexiones externas son a Wikipedia en español (para introducciones, búsquedas y definiciones) y a los buscadores académicos que tú decidas abrir. Sin conexión, sigues teniendo el banco de temas, tus notas, tu biblioteca y la evaluación local.</p>
+            <p class="muted small">Mindverse no usa inteligencia artificial ni claves de API, y no tiene servidor propio: todo corre en tu navegador. Las únicas conexiones externas son a Wikipedia en español (para introducciones, búsquedas, definiciones y para confirmar la fecha del descubrimiento diario) y a los buscadores académicos que tú decidas abrir. Sin conexión, sigues teniendo el banco de temas, tus notas, tu biblioteca y la evaluación local.</p>
           </div>
         </div>
       </section>
@@ -520,6 +518,7 @@
   <script src="js/store.js"></script>
   <script src="js/audio-db.js"></script>
   <script src="js/variety.js"></script>
+  <script src="js/daily.js"></script>
   <script src="js/evaluator.js"></script>
   <script src="js/services.js"></script>
   <script src="js/speech.js"></script>

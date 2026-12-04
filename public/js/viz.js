@@ -8,97 +8,186 @@ MV.viz = (() => {
   const hexRgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 
   // ===================== Esfera del conocimiento =====================
-  function sphere(canvas, { lit = new Set() } = {}) {
+  // Una esfera armilar de cristal que contiene TODOS los temas del banco como puntos:
+  //  - por descubrir: polvo tenue · descubiertos: anillos de su color · estudiados: luces encendidas
+  //  - el tema de hoy late en cian; una línea fina une tus temas estudiados en el orden en que los aprendiste
+  //  - el núcleo crece con lo estudiado; cada disciplina explorada suma una órbita con su planeta
+  //  - los anillos armilares aparecen a medida que avanzas (1 → 4)
+  // data: { points: [{id, f, state, score}], journey: [ids], fams: [f], done }
+  function sphere(canvas, data) {
     const ctx = canvas.getContext('2d');
-    const fams = Object.keys(MV.FAMILIES);
-    const small = matchMedia('(max-width: 760px)').matches;
-    const N = small ? 150 : 240;
-    const pts = [];
+    const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
     const golden = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < N; i++) {
-      const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = golden * i;
-      const f = fams[(i * 7) % fams.length];
-      pts.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, f, rgb: hexRgb(MV.FAMILIES[f].color), tw: Math.random() * 6.28 });
+    let D, P = [], idx = new Map();
+    function build(d) {
+      D = d;
+      // Posiciones estables: el orden depende del id (no del estado), así un tema no «salta» al estudiarlo
+      const list = [...d.points].sort((a, b) => hash(a.id) - hash(b.id));
+      const N = list.length;
+      P = list.map((p, i) => {
+        const y = 1 - ((i + 0.5) / N) * 2, r = Math.sqrt(1 - y * y), th = golden * i;
+        return { ...p, x: Math.cos(th) * r, y, z: Math.sin(th) * r, rgb: hexRgb(MV.fam(p.f).color), tw: (hash(p.id) % 628) / 100 };
+      });
+      idx = new Map(P.map((p, i) => [p.id, i]));
     }
-    // Cada punto se une a sus 2 vecinos más cercanos: forma una red estable
-    const links = [];
-    for (let i = 0; i < N; i++) {
-      const d = pts.map((p, j) => [j, (p.x - pts[i].x) ** 2 + (p.y - pts[i].y) ** 2 + (p.z - pts[i].z) ** 2]).filter(([j]) => j > i).sort((a, b) => a[1] - b[1]).slice(0, 2);
-      for (const [j] of d) links.push([i, j]);
-    }
-    const dust = Array.from({ length: small ? 28 : 55 }, () => ({ x: Math.random(), y: Math.random(), s: Math.random() * 1.4 + 0.3, v: Math.random() * 0.00006 + 0.00002, tw: Math.random() * 6.28 }));
-    let W = 0, H = 0, dpr = 1, rotY = 0, rotX = -0.25, tX = -0.25, tY = 0, curY = 0, spin = 1, raf = 0, visible = true, last = 0, pulse = null;
+    build(data);
+    let W = 0, H = 0, rotY = 0.6, rotX = -0.32, tX = -0.32, tY = 0, curY = 0, vel = 0, raf = 0, visible = true, last = 0, pulse = null, drag = null;
+    const rings = () => 1 + (D.done >= 3) + (D.done >= 10) + (D.done >= 25);
+    // Una órbita inclinada por disciplina explorada (inclinación fija según la disciplina)
+    const orbitOf = (f, i) => ({ f, rgb: hexRgb(MV.fam(f).color), rad: 1.16 + i * 0.028, inc: 0.35 + (hash(f) % 100) / 100 * 0.9, node: (hash(f + 'n') % 628) / 100, speed: 0.00005 + (hash(f + 's') % 50) / 1e6, phase: (hash(f + 'p') % 628) / 100 });
 
     function resize() {
-      const r = canvas.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1);
+      const r = canvas.getBoundingClientRect(); const dpr = Math.min(2, devicePixelRatio || 1);
       W = r.width; H = r.height; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (reduced()) draw(0);
+      draw(performance.now());
     }
     function draw(t) {
       const dt = last ? Math.min(50, t - last) : 16; last = t;
+      if (!W) return;
       ctx.clearRect(0, 0, W, H);
-      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.36;
-      // Halo ambiental
-      const g = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, Math.min(W, H) / 2);
-      g.addColorStop(0, 'rgba(110,90,255,0.22)'); g.addColorStop(0.5, 'rgba(40,120,255,0.08)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      const light = document.documentElement.dataset.theme === 'light';
+      const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.33;
+      if (!reduced()) {
+        if (!drag) { vel *= 0.94; rotY += 0.00012 * dt + vel; }
+        rotX += (tX - rotX) * 0.05; curY += (tY - curY) * 0.05;
+      }
+      const ay = rotY + curY, sy = Math.sin(ay), cyy = Math.cos(ay), sx = Math.sin(rotX), cxx = Math.cos(rotX);
+      const proj = (x, y, z) => {
+        const x1 = x * cyy - z * sy, z1 = x * sy + z * cyy;
+        const y2 = y * cxx - z1 * sx, z2 = y * sx + z1 * cxx;
+        const k = 3 / (3 - z2);
+        return { X: cx + x1 * R * k, Y: cy + y2 * R * k, z: z2, k };
+      };
+      const progress = Math.min(1, D.done / 40);
+      const ink = light ? '40,44,90' : '200,212,255';
+
+      // Halo ambiental: crece con lo aprendido
+      const g = ctx.createRadialGradient(cx, cy, R * 0.3, cx, cy, Math.min(W, H) / 2);
+      g.addColorStop(0, `rgba(110,90,255,${(light ? 0.10 : 0.16) + 0.1 * progress})`); g.addColorStop(0.55, `rgba(40,140,255,${light ? 0.04 : 0.06})`); g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      // Polvo flotante
-      for (const d of dust) {
-        d.y -= d.v * dt; if (d.y < 0) d.y = 1;
-        const a = 0.25 + 0.25 * Math.sin(t / 900 + d.tw);
-        ctx.fillStyle = `rgba(200,215,255,${a})`; ctx.beginPath(); ctx.arc(d.x * W, d.y * H, d.s, 0, 6.29); ctx.fill();
-      }
-      if (!reduced()) { spin += (1 - spin) * 0.02; rotY += 0.00018 * dt * spin; rotX += (tX - rotX) * 0.05; curY += (tY - curY) * 0.05; }
-      const sy = Math.sin(rotY + curY), cyy = Math.cos(rotY + curY), sx = Math.sin(rotX), cx2 = Math.cos(rotX);
-      const P = pts.map((p) => {
-        const x = p.x * cyy - p.z * sy, z0 = p.x * sy + p.z * cyy;
-        const y = p.y * cx2 - z0 * sx, z = p.y * sx + z0 * cx2;
-        const k = 2.6 / (2.6 - z);
-        return { X: cx + x * R * k, Y: cy + y * R * k, z, k };
-      });
-      // Conexiones agrupadas por profundidad (pocas llamadas de dibujo)
-      for (let b = 0; b < 3; b++) {
-        ctx.beginPath();
-        for (const [i, j] of links) {
-          const z = (P[i].z + P[j].z) / 2; const bucket = z < -0.33 ? 0 : z < 0.33 ? 1 : 2;
-          if (bucket !== b) continue;
-          ctx.moveTo(P[i].X, P[i].Y); ctx.lineTo(P[j].X, P[j].Y);
+
+      // Órbitas de disciplinas (detrás y delante se dibujan con distinta opacidad)
+      const orbits = (D.fams || []).map(orbitOf);
+      const orbitPts = orbits.map((o) => {
+        const pts = [];
+        for (let i = 0; i <= 72; i++) {
+          const a = (i / 72) * Math.PI * 2;
+          let x = Math.cos(a) * o.rad, y = 0, z = Math.sin(a) * o.rad;
+          const y1 = y * Math.cos(o.inc) - z * Math.sin(o.inc), z1 = y * Math.sin(o.inc) + z * Math.cos(o.inc);
+          const x2 = x * Math.cos(o.node) - z1 * Math.sin(o.node), z2 = x * Math.sin(o.node) + z1 * Math.cos(o.node);
+          pts.push(proj(x2, y1, z2));
         }
-        ctx.strokeStyle = `rgba(150,170,255,${[0.05, 0.11, 0.2][b]})`; ctx.lineWidth = 0.8; ctx.stroke();
+        return pts;
+      });
+      const strokeOrbits = (front) => orbits.forEach((o, n) => {
+        const pts = orbitPts[n]; ctx.beginPath();
+        for (let i = 1; i < pts.length; i++) { if ((pts[i].z > 0) !== front) continue; ctx.moveTo(pts[i - 1].X, pts[i - 1].Y); ctx.lineTo(pts[i].X, pts[i].Y); }
+        ctx.strokeStyle = `rgba(${o.rgb.join(',')},${front ? 0.32 : 0.12})`; ctx.lineWidth = 0.8; ctx.stroke();
+      });
+      strokeOrbits(false);
+
+      // Cuerpo de cristal
+      const glass = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.05, cx, cy, R * 1.05);
+      glass.addColorStop(0, light ? 'rgba(255,255,255,0.55)' : 'rgba(170,185,255,0.10)');
+      glass.addColorStop(0.6, light ? 'rgba(220,225,250,0.18)' : 'rgba(40,50,120,0.10)');
+      glass.addColorStop(1, light ? 'rgba(120,130,200,0.16)' : 'rgba(10,12,40,0.35)');
+      ctx.fillStyle = glass; ctx.beginPath(); ctx.arc(cx, cy, R * 1.02, 0, 6.29); ctx.fill();
+      ctx.strokeStyle = `rgba(${ink},${light ? 0.25 : 0.18})`; ctx.lineWidth = 1; ctx.stroke();
+
+      // Anillos armilares: ecuador, meridiano, eclíptica y un segundo meridiano
+      const ringDefs = [[0, 0], [Math.PI / 2, 0], [0.41, 0.5], [Math.PI / 2, 1.1]].slice(0, rings());
+      for (const [inc, node] of ringDefs) {
+        const pts = [];
+        for (let i = 0; i <= 96; i++) {
+          const a = (i / 96) * Math.PI * 2; const x = Math.cos(a), z = Math.sin(a);
+          const y1 = -z * Math.sin(inc), z1 = z * Math.cos(inc);
+          pts.push(proj(x * Math.cos(node) - z1 * Math.sin(node), y1, x * Math.sin(node) + z1 * Math.cos(node)));
+        }
+        for (let i = 1; i < pts.length; i++) {
+          const z = (pts[i].z + pts[i - 1].z) / 2;
+          ctx.strokeStyle = `rgba(${ink},${0.05 + 0.22 * ((z + 1) / 2)})`; ctx.lineWidth = 0.9;
+          ctx.beginPath(); ctx.moveTo(pts[i - 1].X, pts[i - 1].Y); ctx.lineTo(pts[i].X, pts[i].Y); ctx.stroke();
+        }
       }
-      // Puntos: las disciplinas exploradas brillan
-      const order = P.map((p, i) => i).sort((a, b) => P[a].z - P[b].z);
-      for (const i of order) {
-        const p = P[i], src = pts[i], on = lit.has(src.f);
-        const depth = (p.z + 1) / 2;
-        const a = (on ? 0.55 + 0.45 * depth : 0.12 + 0.3 * depth) * (0.85 + 0.15 * Math.sin(t / 700 + src.tw));
-        const s = (on ? 2.4 : 1.4) * p.k;
-        const [r, gg, bb] = src.rgb;
-        if (on && depth > 0.5) { ctx.fillStyle = `rgba(${r},${gg},${bb},${a * 0.18})`; ctx.beginPath(); ctx.arc(p.X, p.Y, s * 3.2, 0, 6.29); ctx.fill(); }
-        ctx.fillStyle = `rgba(${r},${gg},${bb},${a})`; ctx.beginPath(); ctx.arc(p.X, p.Y, s, 0, 6.29); ctx.fill();
+
+      // Núcleo luminoso: crece con lo estudiado
+      const pulseK = reduced() ? 1 : 1 + 0.04 * Math.sin(t / 1400);
+      const rc = R * (0.07 + 0.16 * progress) * pulseK;
+      const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, rc * 2.6);
+      core.addColorStop(0, light ? 'rgba(255,255,255,0.95)' : 'rgba(240,248,255,0.95)'); core.addColorStop(0.25, 'rgba(120,220,255,0.55)'); core.addColorStop(0.6, 'rgba(120,90,255,0.18)'); core.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, rc * 2.6, 0, 6.29); ctx.fill();
+
+      // Puntos (temas), del fondo al frente
+      const Q = P.map((p) => ({ p, ...proj(p.x, p.y, p.z) })).sort((a, b) => a.z - b.z);
+      // Recorrido: une tus temas estudiados en orden cronológico
+      const path = (D.journey || []).map((id) => idx.get(id)).filter((i) => i != null).map((i) => proj(P[i].x, P[i].y, P[i].z));
+      for (let i = 1; i < path.length; i++) {
+        const z = (path[i].z + path[i - 1].z) / 2;
+        ctx.strokeStyle = `rgba(${light ? '70,60,200' : '190,200,255'},${0.08 + 0.3 * ((z + 1) / 2)})`; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(path[i - 1].X, path[i - 1].Y); ctx.lineTo(path[i].X, path[i].Y); ctx.stroke();
       }
-      // Onda al elegir un tema
+      for (const q of Q) {
+        const { p } = q; const depth = (q.z + 1) / 2; const [r, gg, b] = p.rgb;
+        if (p.state === 'locked') {
+          ctx.fillStyle = `rgba(${ink},${0.06 + 0.22 * depth})`; ctx.beginPath(); ctx.arc(q.X, q.Y, 0.9 * q.k, 0, 6.29); ctx.fill();
+        } else if (p.state === 'discovered') {
+          ctx.strokeStyle = `rgba(${r},${gg},${b},${0.25 + 0.6 * depth})`; ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.arc(q.X, q.Y, 2.3 * q.k, 0, 6.29); ctx.stroke();
+        } else if (p.state === 'done') {
+          const s = (2.4 + (p.score || 40) / 45) * q.k;
+          const a = 0.45 + 0.55 * depth;
+          if (depth > 0.4) { ctx.fillStyle = `rgba(${r},${gg},${b},${a * 0.2})`; ctx.beginPath(); ctx.arc(q.X, q.Y, s * 3, 0, 6.29); ctx.fill(); }
+          ctx.fillStyle = `rgba(${r},${gg},${b},${a})`; ctx.beginPath(); ctx.arc(q.X, q.Y, s, 0, 6.29); ctx.fill();
+        } else { // hoy
+          const beat = reduced() ? 0.5 : 0.5 + 0.5 * Math.sin(t / 500);
+          ctx.strokeStyle = `rgba(94,225,245,${0.5 + 0.4 * depth})`; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(q.X, q.Y, (4 + beat * 3) * q.k, 0, 6.29); ctx.stroke();
+          ctx.fillStyle = 'rgba(94,225,245,0.95)'; ctx.beginPath(); ctx.arc(q.X, q.Y, 2.2 * q.k, 0, 6.29); ctx.fill();
+        }
+      }
+      strokeOrbits(true);
+      // Planetas: uno por disciplina explorada, sobre su órbita
+      orbits.forEach((o, n) => {
+        const pts = orbitPts[n]; const a = ((reduced() ? 0 : t * o.speed) + o.phase) % (Math.PI * 2);
+        const q = pts[Math.floor((a / (Math.PI * 2)) * 72)];
+        ctx.fillStyle = `rgba(${o.rgb.join(',')},${q.z > 0 ? 0.95 : 0.35})`; ctx.beginPath(); ctx.arc(q.X, q.Y, 2.6 * q.k, 0, 6.29); ctx.fill();
+      });
+      // Transformación sutil al guardar: una onda sale del punto recién estudiado (o del núcleo)
       if (pulse) {
-        const k = (t - pulse.t0) / 1200;
+        const k = (t - pulse.t0) / 1400;
         if (k >= 1) pulse = null;
-        else { ctx.strokeStyle = `rgba(${pulse.rgb.join(',')},${0.6 * (1 - k)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R * (0.8 + k * 0.9), 0, 6.29); ctx.stroke(); }
+        else {
+          const src = pulse.id != null && idx.has(pulse.id) ? proj(P[idx.get(pulse.id)].x, P[idx.get(pulse.id)].y, P[idx.get(pulse.id)].z) : { X: cx, Y: cy };
+          ctx.strokeStyle = `rgba(${pulse.rgb.join(',')},${0.7 * (1 - k)})`; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(src.X, src.Y, 6 + k * R * 0.9, 0, 6.29); ctx.stroke();
+        }
       }
     }
     function loop(t) { if (visible && !document.hidden) draw(t); raf = requestAnimationFrame(loop); }
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }); io.observe(canvas);
     const ro = new ResizeObserver(resize); ro.observe(canvas);
+    // Ratón: inclinación sutil. Táctil o arrastre: girar con el dedo (el desplazamiento vertical sigue libre).
     const onMove = (e) => {
-      if (reduced()) return;
+      if (reduced() || e.pointerType === 'touch' || drag) return;
       const r = canvas.getBoundingClientRect();
-      tX = -0.25 + ((e.clientY - r.top) / r.height - 0.5) * 0.5;
-      tY = ((e.clientX - r.left) / r.width - 0.5) * 0.6;
+      tX = -0.32 + ((e.clientY - r.top) / r.height - 0.5) * 0.4;
+      tY = ((e.clientX - r.left) / r.width - 0.5) * 0.5;
     };
     window.addEventListener('pointermove', onMove, { passive: true });
+    canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX }; canvas.setPointerCapture?.(e.pointerId); });
+    canvas.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x; drag.x = e.clientX; rotY += dx * 0.008; vel = dx * 0.0006; if (reduced()) draw(performance.now()); });
+    const up = () => { drag = null; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     resize();
-    if (!reduced()) raf = requestAnimationFrame(loop); else draw(0);
+    if (!reduced()) raf = requestAnimationFrame(loop);
     return {
-      setLit(s) { lit = s; if (reduced()) draw(0); },
-      burst(color) { spin = 9; pulse = { t0: performance.now(), rgb: hexRgb(color || '#8B7BFF') }; },
+      setData(d) {
+        const before = new Set(P.filter((p) => p.state === 'done').map((p) => p.id));
+        build(d);
+        const fresh = P.find((p) => p.state === 'done' && !before.has(p.id));
+        if (fresh && !reduced()) pulse = { t0: performance.now(), rgb: fresh.rgb, id: fresh.id };
+        draw(performance.now());
+      },
+      burst(color) { vel = 0.02; pulse = { t0: performance.now(), rgb: hexRgb(color || '#8B7BFF'), id: null }; },
       destroy() { cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); window.removeEventListener('pointermove', onMove); },
     };
   }
@@ -169,8 +258,9 @@ MV.viz = (() => {
   }
 
   // ===================== Constelación de una disciplina =====================
-  // topics: [{t, n, state: 'done' | 'seen' | 'new'}]. Los temas se ordenan en espiral alrededor del
-  // centro; las líneas solo unen temas que comparten un concepto clave del banco.
+  // topics: [{id, t, n, m, bank, state: 'done' | 'today' | 'discovered' | 'locked'}]. Los temas se ordenan
+  // en espiral alrededor del centro; las líneas solo unen temas que comparten un concepto clave del banco.
+  // Los temas bloqueados no muestran título ni concepto: son estrellas por descubrir.
   function constellation(svg, { fam, topics, selected }) {
     const F = MV.fam(fam); const cx = 500, cy = 380, n = topics.length;
     const pts = topics.map((t, i) => {
@@ -180,19 +270,21 @@ MV.viz = (() => {
     let lines = '';
     for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
       const c = MV.knowledge.sharedConcept(pts[i].bank, pts[j].bank); if (!c) continue;
-      const on = selected && (pts[i].t === selected || pts[j].t === selected);
+      const on = selected && (pts[i].id === selected || pts[j].id === selected);
       const lit = pts[i].state === 'done' && pts[j].state === 'done';
-      lines += `<line class="w-link${on ? ' on' : ''}${lit ? ' lit' : ''}" x1="${pts[i].x.toFixed(1)}" y1="${pts[i].y.toFixed(1)}" x2="${pts[j].x.toFixed(1)}" y2="${pts[j].y.toFixed(1)}"><title>Comparten «${esc(c)}»</title></line>`;
+      const hidden = pts[i].state === 'locked' || pts[j].state === 'locked';
+      lines += `<line class="w-link${on ? ' on' : ''}${lit ? ' lit' : ''}${hidden ? ' hidden' : ''}" x1="${pts[i].x.toFixed(1)}" y1="${pts[i].y.toFixed(1)}" x2="${pts[j].x.toFixed(1)}" y2="${pts[j].y.toFixed(1)}">${hidden ? '' : `<title>Comparten «${esc(c)}»</title>`}</line>`;
     }
     const spokes = pts.map((p) => `<line class="w-spoke" x1="${cx}" y1="${cy}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}"/>`).join('');
-    const stateName = { done: 'completado', seen: 'visto, sin ficha', new: 'por descubrir' };
+    const stateName = { done: 'estudiado', today: 'descubrimiento de hoy', discovered: 'descubierto, sin estudiar' };
     const nodes = pts.map((p, i) => {
-      const r = 7 + p.n * 2.5 + (p.state === 'done' ? 3 : 0);
+      const locked = p.state === 'locked';
+      const r = locked ? 5 : 7 + p.n * 2.5 + (p.state === 'done' ? 3 : 0);
       const label = p.t.length > 26 ? `${p.t.slice(0, 24)}…` : p.t;
       const below = p.y >= cy;
-      return `<g class="w-node ${p.state}${selected === p.t ? ' sel' : ''}" data-topic="${esc(p.t)}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})" style="--i:${i}" tabindex="0" role="button" aria-label="${esc(p.t)}: ${stateName[p.state]}, nivel ${p.n}">
-        <circle class="w-hit" r="38"/><circle class="w-glow" r="${r + 12}"/><circle class="w-dot" r="${r}"/>${p.state === 'done' ? `<circle class="w-orbit" r="${r + 6}"/>` : ''}
-        <text class="w-label" y="${below ? r + 22 : -r - 12}">${esc(label)}</text></g>`;
+      return `<g class="w-node ${p.state}${selected === p.id ? ' sel' : ''}" data-topic="${p.id}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})" style="--i:${i}" tabindex="0" role="button" aria-label="${locked ? 'Tema por descubrir' : `${esc(p.t)}: ${stateName[p.state]}, ${p.m} minutos`}">
+        <circle class="w-hit" r="38"/><circle class="w-glow" r="${r + 12}"/><circle class="w-dot" r="${r}"/>${p.state === 'done' ? `<circle class="w-orbit" r="${r + 6}"/>` : ''}${p.state === 'today' ? `<circle class="w-today" r="${r + 7}"/>` : ''}
+        ${locked ? '' : `<text class="w-label" y="${below ? r + 22 : -r - 12}">${esc(label)}</text>`}</g>`;
     }).join('');
     svg.innerHTML = `<g class="w-world" style="--c:${F.color}">
       <circle class="w-nebula" cx="${cx}" cy="${cy}" r="330"/>
@@ -243,8 +335,10 @@ MV.viz = (() => {
     return pos;
   }
 
-  function knowledgeMap(svg, { sessions, edges, suggested = [], fresh, selected }) {
-    const nodes = sessions.map((s) => ({ id: s.id, fam: MV.FAMILIES[s.family] ? s.family : 'ser', label: s.title, score: s.evaluation?.overall }));
+  // pending: temas descubiertos sin estudiar [{id: 't:<topicId>', fam, label, today}]; locked: {fam: n} temas ocultos
+  function knowledgeMap(svg, { sessions, edges, suggested = [], fresh, selected, pending = [], locked = {} }) {
+    const nodes = [...sessions.map((s) => ({ id: s.id, fam: MV.FAMILIES[s.family] ? s.family : 'ser', label: s.title, score: s.evaluation?.overall, review: s.review })),
+      ...pending.map((p) => ({ ...p, pending: true }))];
     const pos = layout(nodes, edges);
     const at = new Map(nodes.map((n, i) => [n.id, pos[i]]));
     const fams = [...new Set(nodes.map((n) => n.fam))].filter((f) => MV.UNIVERSE.pos[f]);
@@ -258,17 +352,26 @@ MV.viz = (() => {
       return `<line class="m-link${isNew ? ' new' : ''}${selected && (e.a === selected || e.b === selected) ? ' on' : ''}" stroke-width="${0.8 + Math.min(3, e.strength) * 0.7}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
     }).join('');
     const many = nodes.length > 24;
+    // Polvo por descubrir: un punto tenue por tema oculto, alrededor de su disciplina (sin título)
+    const dust = Object.entries(locked).map(([f, n]) => {
+      if (!P[f]) return '';
+      let out = '';
+      for (let i = 0; i < n; i++) { const a = i * 2.39996 + f.charCodeAt(0), rr = 58 + (i % 6) * 11; out += `<circle cx="${(P[f][0] + Math.cos(a) * rr).toFixed(1)}" cy="${(P[f][1] + Math.sin(a) * rr * 0.8).toFixed(1)}" r="2.2"/>`; }
+      return `<g style="--c:${MV.fam(f).color}">${out}</g>`;
+    }).join('');
     const dots = nodes.map((n) => {
       const p = at.get(n.id); const r = 9 + (typeof n.score === 'number' ? n.score / 25 : 1);
       const label = n.label.length > 28 ? `${n.label.slice(0, 26)}…` : n.label;
-      return `<g class="m-node${fresh.has(n.id) ? ' new' : ''}${selected === n.id ? ' sel' : ''}${many ? ' quiet' : ''}" data-id="${n.id}" style="--c:${MV.fam(n.fam).color}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})" tabindex="0" role="button" aria-label="${esc(n.label)}">
-        <circle class="m-glow" r="${r + 10}"/><circle class="m-dot" r="${r}"/><text y="${r + 16}">${esc(label)}</text></g>`;
+      const cls = n.pending ? ` pending${n.today ? ' today' : ''}` : n.review ? ' review' : '';
+      const what = n.pending ? (n.today ? 'descubrimiento de hoy, sin estudiar' : 'descubierto, sin estudiar') : n.review ? 'estudiado, para repasar' : 'estudiado';
+      return `<g class="m-node${cls}${fresh.has(n.id) ? ' new' : ''}${selected === n.id ? ' sel' : ''}${many ? ' quiet' : ''}" data-id="${n.id}" style="--c:${MV.fam(n.fam).color}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})" tabindex="0" role="button" aria-label="${esc(n.label)}: ${what}">
+        <circle class="m-glow" r="${r + 10}"/><circle class="m-dot" r="${n.pending ? 8 : r}"/>${n.review ? `<circle class="m-review" r="${r + 5}"/>` : ''}<text y="${r + 16}">${esc(label)}</text></g>`;
     }).join('');
     const sugg = suggested.map((e) => {
       const a = at.get(e.a), b = at.get(e.b); if (!a || !b) return '';
       return `<line class="m-sugg${selected && (e.a === selected || e.b === selected) ? ' on' : ''}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
     }).join('');
-    svg.innerHTML = `<g class="m-hubs">${hubs}</g><g>${belong}</g><g class="m-suggs">${sugg}</g><g class="m-links">${links}</g><g class="m-nodes">${dots}</g>`;
+    svg.innerHTML = `<g class="m-hubs">${hubs}</g><g class="m-dust" aria-hidden="true">${dust}</g><g>${belong}</g><g class="m-suggs">${sugg}</g><g class="m-links">${links}</g><g class="m-nodes">${dots}</g>`;
     return at;
   }
 
