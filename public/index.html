@@ -2,95 +2,130 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MINDVERSE — Tu gimnasio intelectual</title>
-  <meta name="description" content="Un tema aleatorio, 10 minutos de investigación y 3 minutos para explicarlo en voz alta.">
-  <meta name="theme-color" content="#FAF9F6">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23121634'/%3E%3Cpath d='M16 44V20l16 14 16-14v24' fill='none' stroke='%23FFD95E' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MINDVERSE — Tu mente tiene un universo por descubrir</title>
+  <meta name="description" content="Descubre un tema de cualquiera de 19 disciplinas, investígalo, explícalo con tu voz o por escrito y construye tu propio universo de conocimiento.">
+  <meta name="theme-color" content="#070918">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='35%25' cy='30%25'%3E%3Cstop offset='0' stop-color='%2399E6FF'/%3E%3Cstop offset='.5' stop-color='%236D5BFF'/%3E%3Cstop offset='1' stop-color='%23140F3D'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='28' fill='url(%23g)'/%3E%3Cellipse cx='32' cy='32' rx='30' ry='9' fill='none' stroke='%23C9D3FF' stroke-width='2.5' transform='rotate(-20 32 32)'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <a class="skip" href="#main">Saltar al contenido</a>
+  <div class="cosmos" aria-hidden="true"></div>
+
+  <!-- Barra superior solo en móvil -->
+  <header class="topbar">
+    <button class="brand" data-nav="home" aria-label="Mindverse, ir al inicio"><span class="logo-orb" aria-hidden="true"></span><span class="brand-name">Mindverse</span></button>
+    <div class="topbar-actions">
+      <button class="icon-btn" data-nav="glossary" aria-label="Glosario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg></button>
+      <button class="icon-btn" data-nav="settings" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+    </div>
+  </header>
 
   <div class="shell">
-    <!-- Navegación: barra lateral en escritorio, barra inferior en móvil -->
     <nav class="nav" aria-label="Principal">
-      <div class="brand">
-        <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><path d="M16 44V20l16 14 16-14v24"/></svg>
-        <span class="brand-name">Mindverse</span>
-      </div>
-      <button class="nav-item" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></button>
-      <button class="nav-item" data-nav="library"><svg viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg><span>Biblioteca</span></button>
-      <button class="nav-item" data-nav="glossary"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg><span>Glosario</span></button>
-      <button class="nav-item" data-nav="progress"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Progreso</span></button>
-      <button class="nav-item" data-nav="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Ajustes</span></button>
-      <div class="mode-pill" id="modePill" title="Estado de los servicios">Comprobando…</div>
+      <button class="brand" data-nav="home" aria-label="Mindverse, ir al inicio"><span class="logo-orb" aria-hidden="true"></span><span class="brand-name">Mindverse</span></button>
+      <button class="nav-item" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="3.5" transform="rotate(-20 12 12)"/></svg><span>Inicio</span></button>
+      <button class="nav-item" data-nav="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Explorar</span></button>
+      <button class="nav-item" data-nav="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg><span>Biblioteca</span></button>
+      <button class="nav-item" data-nav="map"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="17" r="2"/><path d="M8 7.5l8-1M7 9l4 6.5M17 8l-4 7.5"/></svg><span>Mapa</span></button>
+      <button class="nav-item nav-extra" data-nav="glossary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg><span>Glosario</span></button>
+      <button class="nav-item" data-nav="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Progreso</span></button>
+      <button class="nav-item nav-extra" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Ajustes</span></button>
+      <p class="nav-note" id="netNote">Sin IA · tus datos se quedan en este navegador</p>
     </nav>
 
     <main id="main" tabindex="-1">
-      <!-- INICIO -->
-      <section class="view" id="view-home" aria-labelledby="greet">
-        <header class="home-head">
-          <p class="date" id="today"></p>
-          <h1 id="greet">Hola</h1>
-        </header>
+      <!-- Etapas de la sesión -->
+      <ol class="stepper" id="stepper" aria-label="Etapas de la sesión">
+        <li data-step="topic">Descubrir</li><li data-step="study">Investigar</li><li data-step="reflect">Comprender</li><li data-step="speak">Explicar</li><li data-step="report">Evaluar</li><li data-step="saved">Guardar</li>
+      </ol>
 
-        <div class="resume" id="resumeBox" hidden>
-          <p>Tienes una sesión sin terminar: <strong id="resumeTitle"></strong></p>
-          <div class="row"><button class="btn small" id="resumeBtn">Retomar</button><button class="btn ghost small" id="discardBtn">Descartar</button></div>
-        </div>
-
-        <div class="launch">
-          <h2 class="launch-q">¿Qué vas a aprender hoy?</h2>
-          <p class="launch-how">Investigas un tema al azar y luego lo explicas en voz alta para comprobar si lo entendiste.</p>
-          <button class="spark" id="surpriseBtn">
-            <span class="spark-label">Sorpréndeme con un tema</span>
-            <span class="spark-sub">De cualquiera de las 19 disciplinas</span>
-          </button>
-          <fieldset class="time-pick">
-            <legend>Tiempo de investigación</legend>
-            <div class="chips" id="timeChips">
-              <button class="chip" data-min="5">5 min</button>
-              <button class="chip" data-min="10">10 min</button>
-              <button class="chip" data-min="15">15 min</button>
-              <button class="chip" data-min="20">20 min</button>
+      <!-- ================= INICIO ================= -->
+      <section class="view" id="view-home" aria-labelledby="heroTitle">
+        <div class="hero">
+          <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
+          <div class="hero-copy">
+            <p class="eyebrow" id="greet">A universe of knowledge</p>
+            <h1 class="display" id="heroTitle">Tu mente tiene un universo por descubrir.</h1>
+            <p class="hero-lede">Cada día, un tema de cualquiera de 19 disciplinas. Lo investigas, lo explicas con tus palabras y se convierte en una estrella de tu universo.</p>
+            <div class="hero-actions">
+              <button class="btn primary big spark" id="surpriseBtn"><span>Comenzar a explorar</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></button>
+              <button class="btn ghost big" data-nav="explore">Ver las 19 disciplinas</button>
             </div>
-          </fieldset>
-          <div class="explore">
-            <button class="btn ghost small" id="exploreBtn">Explorar otro tema</button>
-            <p class="muted small">Te lleva a una disciplina que todavía no has explorado.</p>
+            <fieldset class="time-pick">
+              <legend>Tiempo de investigación</legend>
+              <div class="chips" id="timeChips">
+                <button class="chip" data-min="5">5 min</button><button class="chip" data-min="10">10 min</button><button class="chip" data-min="15">15 min</button><button class="chip" data-min="20">20 min</button>
+              </div>
+            </fieldset>
+          </div>
+          <div class="hero-side">
+            <div class="discoveries" id="discoveries"></div>
+            <div class="curious" aria-live="polite">
+              <p class="curious-label">Pregunta curiosa</p>
+              <p class="curious-q" id="curiousQ"></p>
+              <button class="link" id="curiousGo">Investigar esta pregunta</button>
+            </div>
           </div>
         </div>
 
-        <div class="stats" id="homeStats"></div>
+        <div class="resume panel" id="resumeBox" hidden>
+          <p>Tienes una sesión sin terminar: <strong id="resumeTitle"></strong> <span class="muted" id="resumeStage"></span></p>
+          <div class="row"><button class="btn primary small" id="resumeBtn">Retomar</button><button class="btn ghost small" id="discardBtn">Descartar</button></div>
+        </div>
+
+        <p class="insight" id="homeMsg"></p>
 
         <div class="home-grid">
           <article class="panel">
-            <div class="panel-head"><h3>Disciplinas exploradas</h3><span class="muted" id="famCount"></span></div>
-            <div class="constellation" id="constellation"></div>
+            <div class="panel-head"><h2>Rutas intelectuales</h2><button class="link" data-nav="explore" data-anchor="routes">Ver todas</button></div>
+            <div class="route-list compact" id="homeRoutes"></div>
           </article>
           <article class="panel">
-            <div class="panel-head"><h3>Últimos aprendizajes</h3><button class="link" data-nav="library">Ver biblioteca</button></div>
+            <div class="panel-head"><h2>Últimos descubrimientos</h2><button class="link" data-nav="library">Biblioteca</button></div>
             <ol class="recent" id="recentList"></ol>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><h2>Próximos logros</h2><button class="link" data-nav="progress">Progreso</button></div>
+            <div class="ach-mini" id="homeAch"></div>
           </article>
         </div>
       </section>
 
-      <!-- REVELACIÓN DEL TEMA -->
-      <section class="view" id="view-topic" aria-live="polite">
-        <div class="reel" id="reel" aria-hidden="true"><div class="reel-track" id="reelTrack"></div></div>
-        <p class="reel-note" id="reelNote"></p>
-        <div class="exhausted" id="exhausted" hidden>
-          <h1>Viste todos los temas</h1>
-          <p id="exhaustedText"></p>
-          <div class="row wrap">
-            <button class="btn primary" id="refillBtn">Generar un lote nuevo con IA</button>
-            <button class="btn ghost" data-nav="home">Volver al inicio</button>
+      <!-- ================= EXPLORAR ================= -->
+      <section class="view" id="view-explore" aria-labelledby="exploreTitle">
+        <header class="page-head">
+          <p class="eyebrow">Discover. Understand. Connect.</p>
+          <h1 class="display-sm" id="exploreTitle">El universo de las disciplinas</h1>
+          <p class="muted">Ninguna disciplina está aislada. Toca un mundo para ver sus temas, tus descubrimientos y sus vecinas.</p>
+        </header>
+        <div class="explore-stage">
+          <div class="universe-wrap">
+            <svg class="universe" id="universeSvg" viewBox="40 0 920 760" aria-label="Mapa de las 19 disciplinas"></svg>
+            <p class="map-legend"><span><i class="lg-ring"></i>Anillo: temas vistos del banco</span><span><i class="lg-line"></i>Líneas: disciplinas vecinas</span></p>
           </div>
-          <p class="muted small">También puedes pedirle a Claude Code: «agrega 2 temas nuevos por disciplina sin repetir ninguno». Las instrucciones están en CLAUDE.md.</p>
+          <aside class="disc-detail panel" id="discDetail" aria-live="polite"></aside>
+        </div>
+        <h2 class="section-title">Las 19 disciplinas</h2>
+        <div class="disc-grid" id="discList"></div>
+        <h2 class="section-title" id="routes">Rutas intelectuales</h2>
+        <p class="muted section-sub">Cinco temas encadenados. Empiezas con tres rutas abiertas; cada ruta que completas abre una nueva.</p>
+        <div class="route-list" id="routesList"></div>
+      </section>
+
+      <!-- ================= DESCUBRIR (tema) ================= -->
+      <section class="view session-view" id="view-topic" aria-live="polite">
+        <div class="selector" id="reel" aria-hidden="true">
+          <div class="selector-orb" id="selectorOrb"></div>
+          <div class="reel"><div class="reel-track" id="reelTrack"></div></div>
+          <p class="reel-note">El universo está eligiendo un tema…</p>
+        </div>
+        <div class="exhausted panel" id="exhausted" hidden>
+          <h1>Viste todos los temas disponibles</h1>
+          <p id="exhaustedText"></p>
+          <div class="row wrap"><button class="btn ghost" data-nav="home">Volver al inicio</button></div>
         </div>
         <article class="topic" id="topicCard" hidden>
           <div class="topic-meta">
@@ -98,28 +133,32 @@
             <span class="level" id="tLevel"></span>
           </div>
           <h1 class="topic-title" id="tTitle"></h1>
-          <div class="question">
-            <p class="q-label">La pregunta</p>
-            <p class="q-text" id="tQuestion"></p>
+          <blockquote class="question"><p class="q-label">La pregunta central</p><p class="q-text" id="tQuestion"></p></blockquote>
+          <div class="topic-cols">
+            <div>
+              <h2 class="mini-title">Introducción</h2>
+              <p class="hook" id="tHook"></p>
+              <button class="link hook-more" id="tHookMore" aria-controls="tHook" hidden>Leer la introducción completa</button>
+              <p class="source-line" id="tSource"></p>
+              <h2 class="mini-title">Por qué vale la pena</h2>
+              <p id="tWhy"></p>
+            </div>
+            <div class="guides-block">
+              <h2 class="mini-title">Preguntas orientadoras</h2>
+              <ol class="guides" id="tGuides"></ol>
+              <p class="learn" id="tLearn"></p>
+            </div>
           </div>
-          <p class="hook" id="tHook"></p>
-          <button class="link hook-more" id="tHookMore" aria-controls="tHook" hidden>Leer la introducción completa</button>
-          <p class="source-line" id="tSource"></p>
-          <div class="guides-block">
-            <h2>Para investigar</h2>
-            <ol class="guides" id="tGuides"></ol>
-          </div>
-          <p class="learn" id="tLearn"></p>
-          <div class="topic-actions">
-            <button class="btn primary" id="startBtn">Empezar sesión</button>
-            <button class="btn ghost" id="anotherBtn">Explorar otro tema</button>
+          <div class="topic-actions action-bar">
+            <button class="btn primary" id="startBtn">Empezar a investigar</button>
+            <button class="btn ghost" id="anotherBtn">Otro tema</button>
             <button class="btn ghost" id="backHomeBtn">Volver</button>
           </div>
         </article>
       </section>
 
-      <!-- SESIÓN DE INVESTIGACIÓN -->
-      <section class="view" id="view-study">
+      <!-- ================= INVESTIGAR ================= -->
+      <section class="view session-view" id="view-study">
         <header class="study-head">
           <div class="ring-wrap">
             <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" id="studyRing" cx="60" cy="60" r="52"/></svg>
@@ -128,34 +167,38 @@
           <div class="study-title">
             <span class="disc" id="sDisc"></span>
             <h1 id="sTitle"></h1>
+            <div class="progress-line" aria-hidden="true"><i id="studyBar"></i></div>
           </div>
-          <div class="study-controls">
+          <div class="study-controls action-bar">
             <button class="btn ghost small" id="pauseBtn">Pausar</button>
-            <button class="btn small" id="finishEarlyBtn">Terminar y explicar</button>
+            <button class="btn primary small" id="finishEarlyBtn">Terminar y reflexionar</button>
           </div>
         </header>
+        <p class="paused-note" id="pausedNote" hidden>En pausa. Tu progreso está guardado; puedes cerrar y volver después.</p>
 
         <div class="study-grid">
           <aside class="study-side">
             <div class="panel">
               <p class="q-text small" id="sQuestion"></p>
+              <h2 class="mini-title">Objetivos de investigación</h2>
               <ul class="checks" id="sGuides"></ul>
             </div>
             <details class="panel help">
-              <summary>¿Atascada? <small>Pistas y analogías</small></summary>
+              <summary>¿Atascada? <small>Pistas, analogías y otras explicaciones</small></summary>
               <div class="help-body">
                 <button class="btn small wide" id="hintBtn">Dame una pista</button>
                 <p class="hint" id="hintOut" hidden></p>
                 <form class="explain-form" id="explainForm">
-                  <label for="explainConcept">Explícame este concepto de otra manera</label>
+                  <label for="explainConcept">Entender un concepto de otra manera</label>
                   <input id="explainConcept" placeholder="Ej.: superposición" autocomplete="off" required>
-                  <fieldset class="style-chips" aria-label="Estilo de la explicación">
-                    <label><input type="radio" name="style" value="analogía cotidiana" checked><span>Analogía cotidiana</span></label>
-                    <label><input type="radio" name="style" value="como a un niño de 12 años"><span>Como a un niño de 12 años</span></label>
-                    <label><input type="radio" name="style" value="con un ejemplo de negocios"><span>Con un ejemplo de negocios</span></label>
-                    <label><input type="radio" name="style" value="paso a paso, con rigor técnico"><span>Paso a paso, con rigor</span></label>
+                  <div class="chips concept-chips" id="conceptChips"></div>
+                  <fieldset class="style-chips" aria-label="Forma de abordarlo">
+                    <label><input type="radio" name="style" value="cotidiana" checked><span>Analogía cotidiana</span></label>
+                    <label><input type="radio" name="style" value="nino"><span>Como a un niño de 12 años</span></label>
+                    <label><input type="radio" name="style" value="negocios"><span>Con un ejemplo de negocios</span></label>
+                    <label><input type="radio" name="style" value="rigor"><span>Paso a paso, con rigor</span></label>
                   </fieldset>
-                  <button class="btn small wide">Explicar</button>
+                  <button class="btn small wide">Ayúdame a entenderlo</button>
                 </form>
                 <div class="explain-out" id="explainOut" hidden></div>
               </div>
@@ -163,161 +206,298 @@
           </aside>
 
           <div class="study-main panel">
-            <div class="tabs" role="tablist">
-              <button class="tab" role="tab" data-tab="research" aria-selected="true">Investigar</button>
-              <button class="tab" role="tab" data-tab="notes" aria-selected="false">Notas</button>
-              <button class="tab" role="tab" data-tab="sources" aria-selected="false">Fuentes <span id="srcCount">0</span></button>
+            <div class="tabs" role="tablist" aria-label="Herramientas de investigación">
+              <button class="tab" role="tab" id="tabbtn-research" aria-controls="tab-research" data-tab="research" aria-selected="true">Investigar</button>
+              <button class="tab" role="tab" id="tabbtn-notes" aria-controls="tab-notes" data-tab="notes" aria-selected="false">Notas</button>
+              <button class="tab" role="tab" id="tabbtn-sources" aria-controls="tab-sources" data-tab="sources" aria-selected="false">Fuentes <span class="count" id="srcCount">0</span></button>
             </div>
-
-            <div class="tabpanel" id="tab-research">
-              <form class="search" id="searchForm">
-                <input id="searchInput" placeholder="Busca un concepto o haz una pregunta" autocomplete="off" required>
+            <div class="tabpanel" role="tabpanel" id="tab-research" aria-labelledby="tabbtn-research">
+              <form class="search" id="searchForm" role="search">
+                <input id="searchInput" placeholder="Busca un concepto o una pregunta" autocomplete="off" required aria-label="Buscar en Wikipedia">
                 <button class="btn primary small">Buscar</button>
               </form>
-              <p class="research-mode" id="researchMode"></p>
+              <p class="research-mode" id="researchMode">Resultados de Wikipedia en español: un punto de partida, no una fuente académica. Contrasta con los buscadores de abajo.</p>
               <div class="results" id="results"></div>
-              <div class="academic"><p class="muted">Profundiza en fuentes académicas:</p><div class="chips" id="academicLinks"></div></div>
+              <div class="academic"><p class="muted small">Profundiza en fuentes académicas (se abren en otra pestaña):</p><div class="chips" id="academicLinks"></div></div>
             </div>
-
-            <div class="tabpanel" id="tab-notes" hidden>
-              <textarea id="notes" placeholder="Escribe con tus palabras lo que vas entendiendo. Selecciona una palabra para guardarla en tu glosario."></textarea>
+            <div class="tabpanel" role="tabpanel" id="tab-notes" aria-labelledby="tabbtn-notes" hidden>
+              <textarea id="notes" aria-label="Tus notas" placeholder="Escribe con tus palabras lo que vas entendiendo. Selecciona una palabra para guardarla en tu glosario."></textarea>
               <div class="row between">
-                <span class="muted" id="notesCount">0 palabras</span>
+                <span class="muted small" id="notesCount">0 palabras · se guarda solo</span>
                 <button class="btn ghost small" id="saveWordBtn">Guardar palabra seleccionada</button>
               </div>
             </div>
-
-            <div class="tabpanel" id="tab-sources" hidden>
-              <p class="muted">Las fuentes que marques aquí se guardan en tu ficha de aprendizaje.</p>
+            <div class="tabpanel" role="tabpanel" id="tab-sources" aria-labelledby="tabbtn-sources" hidden>
+              <p class="muted small">Las fuentes que guardes aquí quedan en tu ficha de aprendizaje.</p>
               <ul class="sources" id="sourcesList"></ul>
+              <form class="add-source" id="addSourceForm">
+                <input id="srcUrl" type="url" placeholder="Pega el enlace de otra fuente (https://…)" aria-label="Enlace de la fuente" required>
+                <button class="btn ghost small">Añadir</button>
+              </form>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- MODO SPEAKING -->
-      <section class="view" id="view-speak">
-        <div class="speak-intro" id="speakIntro">
-          <h1 class="speak-head">Ahora demuéstrale a tu cerebro que aprendió algo</h1>
-          <p>Tienes 3 minutos para explicar <strong id="spTopic"></strong> como si se lo enseñaras a otra persona. Sin notas.</p>
-          <ul class="speak-tips">
-            <li>Empieza por la idea central, luego el porqué.</li>
-            <li>Usa un ejemplo propio.</li>
-            <li>Di qué está comprobado y qué sigue en debate.</li>
-          </ul>
-          <button class="btn primary big" id="micBtn">Activar micrófono y empezar</button>
-          <button class="link" id="typeInsteadBtn">Prefiero escribir mi explicación</button>
+      <!-- ================= COMPRENDER ================= -->
+      <section class="view session-view" id="view-reflect" aria-labelledby="reflectTitle">
+        <div class="reflect">
+          <p class="eyebrow" id="rTopic"></p>
+          <h1 class="display-sm" id="reflectTitle">Antes de explicar, piensa un minuto</h1>
+          <p class="muted">Tres preguntas breves. Responde las que quieras: quedan en tu ficha y ayudan a fijar lo aprendido.</p>
+          <form id="reflectForm" class="reflect-form">
+            <label><span>¿Qué fue lo más sorprendente?</span><textarea name="surprise" rows="2"></textarea></label>
+            <label><span>¿Qué concepto te costó entender?</span><textarea name="hard" rows="2"></textarea></label>
+            <label><span>¿Cómo lo explicarías con un ejemplo cotidiano?</span><textarea name="example" rows="2"></textarea></label>
+            <div class="action-bar reflect-actions">
+              <button class="btn primary" type="submit">Pasar a explicar</button>
+              <button class="btn ghost" type="button" id="backToStudy">Volver a investigar</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ================= EXPLICAR ================= -->
+      <section class="view session-view" id="view-speak" aria-labelledby="speakTitle">
+        <div class="speak">
+          <p class="eyebrow" id="spTopic"></p>
+          <h1 class="display-sm" id="speakTitle">Explícalo como si se lo enseñaras a alguien</h1>
+          <ul class="speak-tips"><li>Empieza por la idea central y luego el porqué.</li><li>Usa un ejemplo propio.</li><li>Di qué está comprobado y qué sigue en debate.</li></ul>
+          <p class="muted small">Meta: unos 3 minutos. No hace falta hacerlo de corrido: puedes pausar y retomar.</p>
+
+          <div class="mode-tabs" role="tablist" aria-label="Forma de explicar">
+            <button role="tab" class="mode-tab" data-mode="audio" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Grabar audio</button>
+            <button role="tab" class="mode-tab" data-mode="text" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>Escribir</button>
+            <button role="tab" class="mode-tab" data-mode="dictation" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 10h7M4 14h9"/><rect x="15" y="9" width="5" height="8" rx="2.5"/><path d="M14 16a3.5 3.5 0 0 0 7 0M17.5 19.5V21"/></svg>Dictado</button>
+          </div>
+
+          <!-- Audio -->
+          <div class="mode-panel" id="mode-audio">
+            <div class="recorder" id="recorder">
+              <div class="rec-top">
+                <div class="orb-wrap">
+                  <svg class="ring big" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" id="recRing" cx="60" cy="60" r="52"/></svg>
+                  <button class="orb" id="recBtn" aria-label="Grabar"><svg class="i-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+                </div>
+                <div class="rec-info">
+                  <p class="rec-time" id="recTime" role="timer">0:00</p>
+                  <p class="rec-state" id="recState">Listo para grabar</p>
+                  <div class="row wrap">
+                    <button class="btn ghost small" id="recFinish" hidden>Finalizar grabación</button>
+                  </div>
+                </div>
+              </div>
+              <canvas class="wave live" id="liveWave" aria-hidden="true"></canvas>
+              <div class="player" id="player" hidden>
+                <button class="icon-btn play" id="playBtn" aria-label="Escuchar"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+                <canvas class="wave" id="playWave" role="slider" tabindex="0" aria-label="Posición de la grabación" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
+                <span class="play-time" id="playTime">0:00</span>
+              </div>
+              <div class="row wrap rec-actions" id="recActions" hidden>
+                <button class="btn ghost small" id="recMore">Seguir grabando</button>
+                <button class="btn ghost small" id="recRedo">Volver a grabar</button>
+                <button class="btn ghost small danger-text" id="recDelete">Eliminar</button>
+              </div>
+              <label class="switch" id="transcribeWrap"><input type="checkbox" id="transcribeToggle"> Transcribir mientras grabo</label>
+              <p class="muted small" id="recNote">La grabación se guarda solo en este navegador. No se envía a ningún servidor.</p>
+            </div>
+          </div>
+
+          <!-- Texto -->
+          <div class="mode-panel" id="mode-text" hidden>
+            <p class="muted small">Escribe como si se lo explicaras en voz alta. Se guarda solo mientras escribes.</p>
+          </div>
+
+          <!-- Dictado -->
+          <div class="mode-panel" id="mode-dictation" hidden>
+            <div class="dictation">
+              <button class="btn ghost" id="dictBtn">Empezar dictado</button>
+              <p class="listening" id="dictState" hidden>Escuchando…</p>
+            </div>
+            <p class="muted small" id="dictNote"></p>
+          </div>
+
+          <div class="explain-text">
+            <label for="explanation" id="explanationLabel">Tu explicación</label>
+            <textarea id="explanation" rows="8" placeholder="Escribe aquí tu explicación, o revisa y corrige la transcripción."></textarea>
+            <p class="muted small" id="explainCount">0 palabras</p>
+          </div>
           <p class="warn" id="speakWarn" hidden></p>
-        </div>
-
-        <div class="speak-live" id="speakLive" hidden>
-          <div class="orb-wrap">
-            <div class="orb" id="orb" aria-hidden="true">
-              <svg class="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-              <svg class="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>
-            </div>
-            <svg class="ring big" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" id="speakRing" cx="60" cy="60" r="52"/></svg>
-            <div class="ring-time" id="speakTime" role="timer">3:00</div>
+          <div class="action-bar speak-actions">
+            <button class="btn primary" id="sendBtn">Enviar a evaluación</button>
+            <button class="btn ghost" id="backToReflect">Atrás</button>
           </div>
-          <p class="listening" id="listening">Escuchando…</p>
-          <div class="transcript" id="transcript" aria-live="polite"><span class="final"></span><span class="interim"></span></div>
-          <textarea id="typedExplanation" hidden placeholder="Explica el tema con tus palabras…"></textarea>
-          <button class="btn primary" id="stopSpeakBtn">Terminar explicación</button>
         </div>
       </section>
 
-      <!-- INFORME -->
-      <section class="view" id="view-report">
+      <!-- ================= EVALUAR Y GUARDAR ================= -->
+      <section class="view session-view" id="view-report">
         <div class="analyzing" id="analyzing"><div class="dots"><i></i><i></i><i></i></div><p>Analizando tu explicación…</p></div>
         <article class="report" id="report" hidden></article>
       </section>
 
-      <!-- BIBLIOTECA -->
-      <section class="view" id="view-library">
+      <!-- ================= BIBLIOTECA ================= -->
+      <section class="view" id="view-library" aria-labelledby="libTitle">
         <header class="page-head">
-          <h1>Mi biblioteca intelectual</h1>
-          <div class="filters">
-            <input id="libSearch" type="search" placeholder="Buscar en tus aprendizajes" aria-label="Buscar en la biblioteca">
+          <p class="eyebrow">Mi segundo cerebro</p>
+          <h1 class="display-sm" id="libTitle">Biblioteca intelectual</h1>
+          <p class="muted" id="libSummary"></p>
+        </header>
+        <div class="filters">
+          <input id="libSearch" type="search" placeholder="Buscar en títulos, notas, explicaciones y etiquetas" aria-label="Buscar en la biblioteca">
+          <div class="row wrap filter-row">
             <div class="pill-row" id="libFamily" role="group" aria-label="Filtrar por disciplina"></div>
           </div>
-        </header>
+          <div class="row wrap filter-row">
+            <button class="chip" id="libFav" aria-pressed="false">★ Favoritas</button>
+            <button class="chip" id="libReview" aria-pressed="false">Para repasar</button>
+            <label class="sort">Ordenar
+              <select id="libSort"><option value="new">Más recientes</option><option value="old">Más antiguas</option><option value="score">Mayor índice</option><option value="az">A–Z</option></select>
+            </label>
+          </div>
+        </div>
         <div class="library" id="libraryList"></div>
       </section>
 
-      <!-- GLOSARIO -->
-      <section class="view" id="view-glossary">
-        <header class="page-head"><h1>Glosario personal</h1></header>
-        <form class="panel word-form" id="wordForm">
-          <input id="wTerm" placeholder="Palabra o concepto" required>
-          <textarea id="wDef" placeholder="Definición con tus palabras" rows="2"></textarea>
-          <div class="row"><button class="btn primary small">Guardar palabra</button><button type="button" class="btn ghost small" id="wLookup">Buscar una definición</button></div>
-        </form>
-        <input id="glSearch" type="search" placeholder="Filtrar glosario" aria-label="Filtrar glosario">
-        <dl class="glossary" id="glossaryList"></dl>
+      <!-- ================= MAPA ================= -->
+      <section class="view" id="view-map" aria-labelledby="mapTitle">
+        <header class="page-head">
+          <p class="eyebrow">Every idea opens another universe</p>
+          <h1 class="display-sm" id="mapTitle">Mapa de conocimiento</h1>
+          <p class="muted">Cada ficha es una estrella. Se unen solo cuando hay un motivo real: un concepto compartido o una mención en tus notas, explicaciones o glosario.</p>
+        </header>
+        <div class="map-stage">
+          <div class="map-wrap panel">
+            <svg class="kmap" id="kmap" viewBox="0 0 1000 760" aria-label="Mapa de tus aprendizajes"></svg>
+            <div class="map-tools">
+              <button class="icon-btn" id="mapIn" aria-label="Acercar">+</button>
+              <button class="icon-btn" id="mapOut" aria-label="Alejar">−</button>
+              <button class="icon-btn" id="mapReset" aria-label="Ver todo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+            </div>
+            <p class="map-hint muted small">Arrastra para moverte · pellizca o usa la rueda para acercar</p>
+          </div>
+          <aside class="map-panel panel" id="mapPanel" aria-live="polite"></aside>
+        </div>
       </section>
 
-      <!-- PROGRESO -->
-      <section class="view" id="view-progress">
-        <header class="page-head"><h1>Progreso</h1></header>
+      <!-- ================= GLOSARIO ================= -->
+      <section class="view" id="view-glossary" aria-labelledby="glTitle">
+        <header class="page-head">
+          <p class="eyebrow">Palabras que ya son tuyas</p>
+          <h1 class="display-sm" id="glTitle">Glosario</h1>
+        </header>
+        <details class="panel word-add" id="wordAdd">
+          <summary>Añadir una palabra</summary>
+          <form class="word-form" id="wordForm">
+            <input id="wTerm" placeholder="Palabra o concepto" required aria-label="Palabra o concepto">
+            <textarea id="wDef" placeholder="Definición con tus palabras" rows="2" aria-label="Definición"></textarea>
+            <textarea id="wEx" placeholder="Un ejemplo (opcional)" rows="2" aria-label="Ejemplo"></textarea>
+            <select id="wFam" aria-label="Disciplina"></select>
+            <div class="row wrap"><button class="btn primary small">Guardar palabra</button><button type="button" class="btn ghost small" id="wLookup">Buscar definición en Wikipedia</button></div>
+          </form>
+        </details>
+        <div class="filters">
+          <input id="glSearch" type="search" placeholder="Buscar en el glosario" aria-label="Buscar en el glosario">
+          <div class="row wrap filter-row">
+            <select id="glFam" aria-label="Filtrar por disciplina"></select>
+            <button class="chip" id="glFav" aria-pressed="false">★ Favoritas</button>
+            <label class="sort">Ordenar <select id="glSort"><option value="az">A–Z</option><option value="new">Más recientes</option></select></label>
+          </div>
+        </div>
+        <div class="glossary" id="glossaryList"></div>
+      </section>
+
+      <!-- ================= PROGRESO ================= -->
+      <section class="view" id="view-progress" aria-labelledby="progTitle">
+        <header class="page-head">
+          <p class="eyebrow">Think beyond what you know</p>
+          <h1 class="display-sm" id="progTitle">Progreso</h1>
+          <p class="insight" id="progMsg"></p>
+        </header>
         <div class="stats" id="progStats"></div>
-        <div class="home-grid">
+        <div class="dash">
+          <article class="panel">
+            <div class="panel-head"><h2>Tiempo de aprendizaje</h2>
+              <div class="seg" role="group" aria-label="Periodo"><button class="chip" data-period="weeks" aria-pressed="true">Semanas</button><button class="chip" data-period="months" aria-pressed="false">Meses</button></div>
+            </div>
+            <div id="timeChart"></div>
+            <p class="legend"><span class="lg-research"></span>Investigación <span class="lg-speak"></span>Explicación</p>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><h2>Evolución del índice heurístico</h2></div>
+            <div id="scoreChart"></div>
+            <p class="muted small">Mide cobertura, estructura y conexiones de tus explicaciones; no la exactitud de lo que dijiste.</p>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><h2>Distribución del conocimiento</h2></div>
+            <div class="bars" id="famBars"></div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><h2>Disciplinas pendientes</h2></div>
+            <div class="pending" id="pendingFams"></div>
+          </article>
+          <article class="panel wide">
+            <div class="panel-head"><h2>Logros</h2><span class="muted small" id="achCount"></span></div>
+            <div class="ach-grid" id="achGrid"></div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><h2>Rutas</h2></div>
+            <div class="route-list compact" id="progRoutes"></div>
+          </article>
           <article class="panel">
             <div class="panel-head">
               <button class="icon-btn" id="calPrev" aria-label="Mes anterior">‹</button>
-              <h3 id="calTitle"></h3>
+              <h2 id="calTitle"></h2>
               <button class="icon-btn" id="calNext" aria-label="Mes siguiente">›</button>
             </div>
             <div class="calendar" id="calendar"></div>
           </article>
-          <article class="panel">
-            <div class="panel-head"><h3>Sesiones por disciplina</h3></div>
-            <div class="bars" id="famBars"></div>
-          </article>
         </div>
       </section>
 
-      <!-- AJUSTES -->
-      <section class="view" id="view-settings">
-        <header class="page-head"><h1>Ajustes</h1></header>
+      <!-- ================= AJUSTES ================= -->
+      <section class="view" id="view-settings" aria-labelledby="setTitle">
+        <header class="page-head"><h1 class="display-sm" id="setTitle">Ajustes</h1></header>
         <div class="settings">
           <div class="panel">
-            <h3>Perfil y apariencia</h3>
-            <label>Tu nombre <input id="setName" placeholder="¿Cómo te saludo?"></label>
+            <h2>Perfil y apariencia</h2>
+            <label>Tu nombre <input id="setName" placeholder="¿Cómo te saludo?" autocomplete="given-name"></label>
             <label>Tema
               <select id="setTheme"><option value="auto">Automático</option><option value="dark">Oscuro</option><option value="light">Claro</option></select>
             </label>
           </div>
           <div class="panel">
-            <h3>Recordatorio diario</h3>
+            <h2>Recordatorio diario</h2>
             <label>Hora <input type="time" id="setReminder"></label>
-            <div id="notifyBox">
-              <label class="switch"><input type="checkbox" id="setReminderOn"> Avisarme con una notificación del navegador</label>
-              <p class="muted small">El navegador solo puede avisarte mientras Mindverse esté abierto en alguna pestaña. Para un aviso fiable en tu celular, añade el recordatorio a tu calendario.</p>
-            </div>
+            <label class="switch"><input type="checkbox" id="setReminderOn"> Avisarme con una notificación del navegador</label>
+            <p class="muted small">El navegador solo puede avisarte mientras Mindverse esté abierto en alguna pestaña. Para un aviso fiable, añade el recordatorio a tu calendario.</p>
             <button class="btn ghost small" id="icsBtn">Añadir a mi calendario (.ics)</button>
-            <p class="muted small" id="reminderHostedNote" hidden>En la versión compartida por link no se pueden enviar notificaciones ni descargar el evento de calendario. Crea en tu calendario un evento diario a esta hora llamado «Mindverse».</p>
           </div>
           <div class="panel">
-            <h3>Temas</h3>
-            <p id="topicsLeft"></p>
-            <label class="switch"><input type="checkbox" id="setAiTopics"> Generar cada tema con IA</label>
-            <p class="muted small">Desactivado, «Sorpréndeme» saca los temas del banco y no gasta tu uso de Claude. Activado, cada clic hace una consulta a la IA.</p>
-            <button class="btn ghost small" id="refillSettingsBtn">Agregar lote de temas nuevos con IA</button>
-            <p class="muted small">Una sola consulta agrega unos 38 temas nuevos (2 por disciplina), sin repetir ninguno que ya hayas visto. Los temas ya usados se borran; solo se guarda su título para no repetirlos.</p>
-          </div>
-          <div class="panel">
-            <h3>Servicios</h3>
+            <h2>Voz y privacidad</h2>
+            <label class="switch"><input type="checkbox" id="setTranscribe"> Ofrecer transcripción automática</label>
+            <p class="muted small">Las grabaciones se quedan en este navegador. La transcripción la hace el reconocimiento de voz del propio navegador: en Chrome y Edge ese servicio procesa el audio en servidores de Google o Microsoft. Mindverse no recibe ni guarda tu audio en ningún servidor.</p>
             <div id="serviceStatus" class="service-status"></div>
-            <label class="switch"><input type="checkbox" id="setForceDemo"> Usar modo demo aunque la IA esté disponible</label>
           </div>
           <div class="panel">
-            <h3>Tus datos</h3>
-            <p class="muted small">Todo se guarda solo en este navegador. Exporta una copia para no perderla.</p>
+            <h2>Temas</h2>
+            <p id="topicsLeft"></p>
+            <p class="muted small">Los temas nunca se repiten. Cuando se acaben los del banco, Mindverse sigue con artículos aleatorios de Wikipedia.</p>
+          </div>
+          <div class="panel">
+            <h2>Tus datos</h2>
+            <p class="muted small">Todo se guarda solo en este navegador. Exporta una copia para no perderla (no incluye las grabaciones de audio).</p>
+            <p class="muted small" id="storageInfo"></p>
             <div class="row wrap">
               <button class="btn ghost small" id="exportBtn">Exportar copia</button>
               <label class="btn ghost small file-btn">Importar copia<input type="file" id="importInput" accept="application/json" hidden></label>
+              <button class="btn ghost small" id="clearAudioBtn">Borrar grabaciones</button>
               <button class="btn danger small" id="resetBtn">Borrar todo</button>
             </div>
+          </div>
+          <div class="panel about">
+            <h2>Cómo funciona Mindverse</h2>
+            <p class="muted small">Mindverse no usa inteligencia artificial ni claves de API, y no tiene servidor propio: todo corre en tu navegador. Las únicas conexiones externas son a Wikipedia en español (para introducciones, búsquedas y definiciones) y a los buscadores académicos que tú decidas abrir. Sin conexión, sigues teniendo el banco de temas, tus notas, tu biblioteca y la evaluación local.</p>
           </div>
         </div>
       </section>
@@ -325,17 +505,25 @@
   </div>
 
   <dialog id="confirmDlg" class="confirm"><p id="confirmMsg"></p><div class="row"><button class="btn primary small" id="confirmOk">Aceptar</button><button class="btn ghost small" id="confirmCancel">Cancelar</button></div></dialog>
-  <dialog id="modal"><div id="modalBody"></div><button class="btn ghost small" id="modalClose">Cerrar</button></dialog>
+  <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-bar"><button class="icon-btn" id="modalClose" aria-label="Cerrar">✕</button></div><div id="modalBody"></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="celebrate" id="celebrate" aria-live="polite"></div>
 
   <script src="js/topics-bank.js"></script>
   <script src="js/topics-bank-2.js"></script>
-  <script src="js/prompts.js"></script>
+  <script src="js/universe.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/audio-db.js"></script>
   <script src="js/variety.js"></script>
   <script src="js/evaluator.js"></script>
   <script src="js/services.js"></script>
   <script src="js/speech.js"></script>
+  <script src="js/recorder.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/knowledge.js"></script>
+  <script src="js/viz.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/views.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

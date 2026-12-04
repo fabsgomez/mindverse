@@ -8,6 +8,7 @@ const ctx = vm.createContext({});
 ctx.window = ctx;
 const files = readdirSync(dir).filter((f) => /^topics-bank.*\.js$/.test(f)).sort((a, b) => a.length - b.length || a.localeCompare(b));
 for (const f of files) vm.runInContext(readFileSync(new URL(f, dir), 'utf8'), ctx, { filename: f });
+vm.runInContext(readFileSync(new URL('universe.js', dir), 'utf8'), ctx, { filename: 'universe.js' });
 
 const { BANK, FAMILIES } = ctx.MV;
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, '').trim();
@@ -24,6 +25,9 @@ for (const t of BANK) {
   if (!Array.isArray(t.k) || t.k.length < 4) problems.push(`Pocos conceptos clave en «${t.t}»`);
   if (![1, 2, 3].includes(t.n)) problems.push(`Nivel inválido en «${t.t}»`);
 }
+// Las rutas intelectuales deben usar temas que existen en el banco
+for (const r of ctx.MV.UNIVERSE.routes) for (const t of r.steps) if (!seen.has(norm(t))) problems.push(`La ruta «${r.name}» usa un tema que no está en el banco: «${t}»`);
+for (const f of Object.keys(FAMILIES)) if (!ctx.MV.UNIVERSE.intro[f] || !ctx.MV.UNIVERSE.pos[f] || !ctx.MV.UNIVERSE.glyph[f]) problems.push(`Falta intro, posición o ícono para "${f}"`);
 console.log(`Archivos: ${files.join(', ')}`);
 console.log(`Total de temas: ${BANK.length}`);
 for (const [f, info] of Object.entries(FAMILIES)) console.log(`  ${String(perFamily[f] || 0).padStart(3)}  ${info.name}`);

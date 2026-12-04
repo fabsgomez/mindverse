@@ -1,0 +1,3 @@
+Fuentes incluidas en el proyecto para no depender de Google Fonts y funcionar sin conexión.
+Inter, Newsreader y Unbounded se distribuyen con la licencia SIL Open Font License 1.1
+(https://openfontlicense.org). Solo se incluyen los subconjuntos latin y latin-ext.

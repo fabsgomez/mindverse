@@ -1,4 +1,5 @@
-// Persistencia local (localStorage). Todo queda en el navegador de la usuaria.
+// Persistencia local (localStorage). Todo queda en el navegador de cada persona.
+// Las grabaciones de audio no van aquí (pesan demasiado): viven en IndexedDB (ver audio-db.js).
 window.MV = window.MV || {};
 
 MV.store = (() => {
@@ -6,11 +7,15 @@ MV.store = (() => {
   const empty = () => ({
     sessions: [],      // fichas de aprendizaje
     glossary: [],      // palabras guardadas
-    settings: { theme: 'auto', name: '', reminderTime: '', reminderOn: false, forceDemo: false, minutes: 10, aiTopics: false },
+    settings: { theme: 'auto', name: '', reminderTime: '', reminderOn: false, minutes: 10, transcribe: true },
     seenTopics: [],    // títulos ya mostrados: nunca se vuelven a mostrar
-    extraTopics: [],   // lotes nuevos de temas (sin usar) que se agregan cuando el banco se agota
+    extraTopics: [],   // temas extra guardados por versiones anteriores (se siguen usando)
+    achSeen: [],       // logros que ya se mostraron como «nuevos»
+    mapSeen: [],       // fichas que ya aparecieron en el mapa (las nuevas se iluminan)
+    msgSeen: [],       // mensajes de motivación recientes (para no repetirlos)
   });
   let memory = null;   // respaldo si localStorage no está disponible
+  let lastError = '';
 
   function load() {
     try {
@@ -23,8 +28,12 @@ MV.store = (() => {
   let state = load();
 
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); }
-    catch { memory = state; }
+    try { localStorage.setItem(KEY, JSON.stringify(state)); lastError = ''; }
+    catch (e) {
+      memory = state;
+      lastError = e?.name === 'QuotaExceededError' ? 'El almacenamiento del navegador está lleno.' : 'No se pudo guardar en este navegador.';
+      window.dispatchEvent(new CustomEvent('mv:storage-error', { detail: lastError }));
+    }
   }
 
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -35,31 +44,31 @@ MV.store = (() => {
   return {
     get: () => state,
     uid, dayKey,
-    addSession(s) { state.sessions.unshift({ id: uid(), ...s }); save(); return state.sessions[0]; },
-    deleteSession(id) { state.sessions = state.sessions.filter((s) => s.id !== id); save(); },
+    lastError: () => lastError,
+    addSession(s) { state.sessions.unshift({ id: uid(), fav: false, review: false, tags: [], reflections: [], ...s }); save(); return state.sessions[0]; },
+    updateSession(id, patch) { const s = state.sessions.find((x) => x.id === id); if (s) { Object.assign(s, patch); save(); } return s; },
+    deleteSession(id) { state.sessions = state.sessions.filter((s) => s.id !== id); state.glossary.forEach((g) => { if (g.sessionId === id) delete g.sessionId; }); save(); },
     markSeen(title) {
       state.seenTopics = [title, ...state.seenTopics.filter((t) => t !== title)].slice(0, 20000);
-      // Un tema extra ya usado se borra: solo queda su título en el historial para no repetirlo
       state.extraTopics = state.extraTopics.filter((t) => t.t !== title);
-      save();
-    },
-    addExtraTopics(list) {
-      const seen = new Set(state.seenTopics);
-      state.extraTopics = [...state.extraTopics.filter((t) => !seen.has(t.t)), ...list];
       save();
     },
     addWord(w) {
       const exists = state.glossary.find((g) => g.term.toLowerCase() === w.term.toLowerCase());
-      if (exists) Object.assign(exists, w); else state.glossary.unshift({ id: uid(), created: Date.now(), ...w });
+      if (exists) { for (const [k, v] of Object.entries(w)) if (v !== '' && v != null) exists[k] = v; }
+      else state.glossary.unshift({ id: uid(), created: Date.now(), fav: false, example: '', ...w });
       save();
     },
+    updateWord(id, patch) { const g = state.glossary.find((x) => x.id === id); if (g) { Object.assign(g, patch); save(); } },
     deleteWord(id) { state.glossary = state.glossary.filter((g) => g.id !== id); save(); },
     setSettings(patch) { state.settings = { ...state.settings, ...patch }; save(); },
+    setList(name, list) { state[name] = list; save(); },
     exportJson() { return JSON.stringify(state, null, 2); },
     importJson(text) {
       const data = JSON.parse(text);
       if (!Array.isArray(data.sessions)) throw new Error('Archivo no válido');
-      state = { ...empty(), ...data }; save();
+      const base = empty();
+      state = { ...base, ...data, settings: { ...base.settings, ...(data.settings || {}) } }; save();
     },
     reset() { state = empty(); save(); },
 
@@ -76,6 +85,8 @@ MV.store = (() => {
       for (const s of state.sessions) out[s.family] = (out[s.family] || 0) + 1;
       return out;
     },
+    researchMinutes() { return Math.round(state.sessions.reduce((a, s) => a + (s.researchSeconds || 0), 0) / 60); },
+    speakMinutes() { return Math.round(state.sessions.reduce((a, s) => a + (s.speakSeconds || 0), 0) / 60); },
     totalMinutes() { return Math.round(state.sessions.reduce((a, s) => a + (s.researchSeconds || 0) + (s.speakSeconds || 0), 0) / 60); },
   };
 })();

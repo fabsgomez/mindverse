@@ -1,6 +1,7 @@
-// Evaluación heurística (modo demo, sin IA).
-// Es transparente sobre sus límites: mide cobertura de conceptos, estructura del discurso,
-// conectores lógicos y fluidez. NO puede verificar si lo que dijiste es correcto.
+// Evaluación heurística local (sin IA).
+// Es transparente sobre sus límites: mide cobertura de conceptos clave y de preguntas orientadoras,
+// estructura del discurso, conectores lógicos, ejemplos y fluidez. NO puede verificar si lo que
+// dijiste es correcto: la precisión conceptual queda siempre como «no verificable».
 window.MV = window.MV || {};
 
 MV.evaluator = (() => {
@@ -23,7 +24,16 @@ MV.evaluator = (() => {
   const count = (text, list) => list.reduce((a, p) => a + (text.match(new RegExp(`\\b${p}\\b`, 'g')) || []).length, 0);
   const clamp = (n) => Math.max(0, Math.min(10, Math.round(n * 10) / 10));
 
-  function heuristic({ transcript, keyConcepts = [], guides = [], speakSeconds = 180, notes = '', approx = false }) {
+  // ¿Cuánto de cada pregunta orientadora aparece en la explicación? (palabras significativas compartidas)
+  function guideCoverage(text, guides) {
+    return guides.map((g) => {
+      const key = [...new Set(normalize(g).match(/[a-z]{6,}/g) || [])];
+      const hit = key.filter((w) => text.includes(w.slice(0, 5))).length;
+      return { guide: g, covered: key.length ? hit / key.length >= 0.4 || hit >= 2 : false };
+    });
+  }
+
+  function heuristic({ transcript, keyConcepts = [], guides = [], speakSeconds = 180, notes = '', approx = false, spoken = true }) {
     const text = normalize(transcript);
     const words = text.match(/[a-zñ]+/g) || [];
     const n = words.length;
@@ -36,8 +46,9 @@ MV.evaluator = (() => {
         summary: n ? `Solo se registraron ${n} palabras. No hay suficiente material para evaluar tu comprensión.` : 'No se registró ninguna explicación.',
         correct: [], partial: [], errors: [],
         omissions: keyConcepts.map((k) => `No mencionaste «${k}».`),
-        reinvestigate: guides, complement: '', newConcepts: [],
-        metrics: { words: n, wpm: Math.round(wpm) },
+        reinvestigate: guides, complement: '', newConcepts: [], style: [],
+        metrics: { words: n, wpm: spoken ? Math.round(wpm) : null, keyHit: 0, keyTotal: keyConcepts.length, guidesHit: 0, guidesTotal: guides.length },
+        noText: !n,
       };
     }
 
@@ -57,16 +68,21 @@ MV.evaluator = (() => {
     const lengthFactor = Math.min(1, n / 220); // 3 min a ritmo natural ≈ 300-450 palabras
     const comprension = clamp(10 * (0.7 * coverage + 0.3 * lengthFactor));
     const fillerRate = per100(fillers);
-    const paceOk = wpm >= 90 && wpm <= 190 ? 1 : wpm < 90 ? wpm / 90 : 190 / wpm;
+    // El ritmo solo tiene sentido si se habló; en un texto escrito no se mide
+    const paceOk = !spoken ? 1 : wpm >= 90 && wpm <= 190 ? 1 : wpm < 90 ? wpm / 90 : 190 / wpm;
     const claridad = clamp(10 * (0.35 * paceOk + 0.25 * Math.max(0, 1 - fillerRate / 6) + 0.2 * Math.min(1, structure / 2) + 0.2 * Math.max(0, 1 - repeats / 8)));
     const depthFactor = 0.4 + 0.6 * lengthFactor; // una explicación muy corta no puede ser profunda
     const relacion = clamp(depthFactor * 10 * (0.6 * Math.min(1, per100(causal + contrast) / 2.5) + 0.4 * Math.min(1, hit.length / 4)));
     const profundidad = clamp(depthFactor * 10 * (0.35 * Math.min(1, per100(causal) / 1.5) + 0.25 * Math.min(1, examples / 2) + 0.2 * Math.min(1, hedges / 2) + 0.2 * Math.min(1, unique / 0.6) * lengthFactor));
+    const gc = guideCoverage(text, guides);
+    const guidesHit = gc.filter((g) => g.covered).length;
     const overall = Math.round((comprension * 0.35 + claridad * 0.2 + relacion * 0.25 + profundidad * 0.2) * 10);
 
     const correct = hit.map((k) => `Incorporaste el concepto «${k}».`);
     if (examples) correct.push(`Usaste ${examples} ejemplo(s) o analogía(s), lo que ayuda a enseñar.`);
     if (causal >= 3) correct.push('Explicaste relaciones de causa y efecto, no solo definiciones.');
+    if (hedges && contrast) correct.push('Distinguiste lo comprobado de lo que sigue en debate.');
+    if (guidesHit === guides.length && guides.length) correct.push('Tocaste las tres preguntas orientadoras.');
 
     const partial = [];
     if (hit.length && !causal) partial.push('Mencionas conceptos, pero casi no explicas por qué ocurren ni cómo se relacionan.');
@@ -75,8 +91,8 @@ MV.evaluator = (() => {
 
     const style = [];
     if (fillerRate > 4) style.push(`Muletillas frecuentes (${fillers} en total): resta claridad.`);
-    if (wpm > 190) style.push(`Hablaste rápido (≈${Math.round(wpm)} palabras/min).`);
-    if (wpm < 90) style.push(`Ritmo lento o con pausas largas (≈${Math.round(wpm)} palabras/min).`);
+    if (spoken && wpm > 190) style.push(`Hablaste rápido (≈${Math.round(wpm)} palabras/min).`);
+    if (spoken && wpm < 90) style.push(`Ritmo lento o con pausas largas (≈${Math.round(wpm)} palabras/min).`);
     if (repeats > 6) style.push('Repetiste varias frases: la explicación se vuelve circular.');
     if (!structure) style.push('Falta una estructura explícita (inicio, desarrollo, cierre).');
 
@@ -86,19 +102,16 @@ MV.evaluator = (() => {
     return {
       scores: { comprension, precision: null, claridad, relacion, profundidad },
       overall,
-      summary: `${approx ? 'Tema de serendipia: los conceptos clave se estimaron a partir del artículo, así que la cobertura es aproximada. ' : ''}Cobertura de conceptos clave: ${hit.length}/${keyConcepts.length}. ${causal + contrast} conectores lógicos en ${n} palabras. ` +
-        (overall >= 70 ? 'Estructura sólida, pero la precisión no puede verificarse sin IA.' : overall >= 45 ? 'Explicación aceptable con vacíos importantes.' : 'Explicación todavía superficial o incompleta.'),
+      summary: `${approx ? 'Tema de serendipia: los conceptos clave se estimaron a partir del artículo, así que la cobertura es aproximada. ' : ''}Cubriste ${hit.length} de ${keyConcepts.length} conceptos clave y ${guidesHit} de ${guides.length} preguntas orientadoras, con ${causal + contrast} conectores lógicos en ${n} palabras. ` +
+        (overall >= 70 ? 'La estructura es sólida; que lo dicho sea correcto tienes que comprobarlo con tus fuentes.' : overall >= 45 ? 'Explicación aceptable con vacíos importantes.' : 'Explicación todavía superficial o incompleta.'),
       correct, partial,
-      errors: [], // sin IA no se pueden detectar errores conceptuales
+      errors: [], // un análisis de palabras no puede detectar errores conceptuales
       omissions: [...miss.map((k) => approx ? `No usaste «${k}», un término frecuente del artículo.` : `No mencionaste «${k}».`), ...inNotesNotSaid.map((k) => `«${k}» estaba en tus notas pero no lo explicaste.`)],
-      reinvestigate: guides.filter((g) => {
-        const key = normalize(g).match(/[a-z]{6,}/g) || [];
-        return key.filter((w) => text.includes(w.slice(0, 5))).length < 2;
-      }),
+      reinvestigate: gc.filter((g) => !g.covered).map((g) => g.guide),
       style,
       complement: '',
       newConcepts: hit,
-      metrics: { words: n, wpm: Math.round(wpm), fillers, causal, contrast, examples },
+      metrics: { words: n, wpm: spoken ? Math.round(wpm) : null, fillers, causal, contrast, examples, hedges, structure, keyHit: hit.length, keyTotal: keyConcepts.length, guidesHit, guidesTotal: guides.length },
     };
   }
 

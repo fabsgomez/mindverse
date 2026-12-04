@@ -1,84 +1,58 @@
-# MINDVERSE — Tu gimnasio intelectual
+# MINDVERSE — Tu mente tiene un universo por descubrir
 
-Un tema aleatorio de cualquier disciplina → 10 minutos de investigación guiada → 3 minutos explicándolo en voz alta → evaluación honesta → ficha guardada en tu biblioteca.
+Un tema de cualquiera de 19 disciplinas → investigación guiada (5, 10, 15 o 20 min) → una breve reflexión → explicación con tu voz (grabada), por escrito o dictada → evaluación honesta → ficha en tu biblioteca, conectada con lo que ya aprendiste.
 
-## Cómo ejecutarlo
+**Publicado en:** https://fabsgomez.github.io/mindverse/
 
-Requisito: Node.js 18 o superior (no hay que instalar dependencias).
+## Sin IA y sin costo
 
-```bash
-cd mindverse
-npm start            # abre http://localhost:3000
-```
+Mindverse no usa inteligencia artificial, claves de API ni servidor propio. Todo corre en el navegador de cada persona:
 
-También puedes abrir `public/index.html` con doble clic, sin servidor: funciona en modo demo.
+- Las fichas, el glosario y los ajustes se guardan en `localStorage`; las grabaciones de audio, en IndexedDB. Nada sale del navegador.
+- Las únicas conexiones externas son a la API pública de **Wikipedia en español** (introducciones, búsquedas y definiciones) y a los buscadores académicos que la persona decide abrir (Google Académico, SciELO, PubMed, arXiv, Stanford Encyclopedia of Philosophy, SSRN).
+- La transcripción por voz usa el reconocimiento del propio navegador. En Chrome y Edge ese servicio procesa el audio en servidores de Google o Microsoft; la app lo avisa. La grabación (MediaRecorder) nunca se envía.
+- Sin conexión, la versión publicada sigue funcionando gracias a un service worker: banco de temas, notas, biblioteca, mapa y evaluación local.
 
-Sin configurar nada funciona en **modo demo**. Para activar la IA:
+## Cómo verlo en tu computadora
 
-```bash
-cp .env.example .env   # en Windows: copy .env.example .env
-# edita .env y pega tu ANTHROPIC_API_KEY
-npm start
-```
+- Doble clic en `public/index.html` (funciona sin servidor).
+- O bien `npm start` y abre http://localhost:3000 (Node 18+, sin dependencias). Este servidor solo sirve archivos.
 
-Abre la app en **Chrome, Edge o Safari** (Firefox no tiene reconocimiento de voz). El micrófono solo funciona en `localhost` o en un sitio con `https`.
+Usa Chrome, Edge o Safari para el micrófono y el dictado (Firefox no tiene reconocimiento de voz, pero sí puede grabar y escribir).
 
-## Arquitectura
+## Estructura
 
 ```
-Navegador (public/)                         Servidor (server/server.js)          Servicios externos
-────────────────────                         ────────────────────────────         ──────────────────
-app.js        → interfaz y flujo             /api/health                           
-services.js   → decide IA o demo  ──fetch──▶ /api/topic     ──API key──▶  Anthropic API
-variety.js    → sistema de variedad          /api/research  (env var)      (+ búsqueda web con fuentes)
-speech.js     → Web Speech API               /api/hint
-evaluator.js  → evaluación heurística        /api/explain
-store.js      → localStorage                 /api/evaluate
-topics-bank.js→ 114 temas, 19 disciplinas
-        └──────────── fetch directo (sin clave) ─────────────────────────▶  Wikipedia (API pública)
+public/
+  index.html            todas las pantallas
+  css/styles.css        sistema visual «Universo» (tema oscuro y claro)
+  css/fonts.css, fonts/ Inter, Newsreader y Unbounded incluidas (licencia OFL)
+  sw.js                 caché para usar la app sin conexión
+  js/
+    topics-bank*.js     19 disciplinas y 304 temas
+    universe.js         introducciones, íconos, disciplinas vecinas y rutas intelectuales
+    store.js            fichas, glosario y ajustes (localStorage)
+    audio-db.js         grabaciones (IndexedDB)
+    variety.js          elige disciplina y tema sin repetir
+    evaluator.js        evaluación heurística local (declara lo que no puede verificar)
+    services.js         Wikipedia, pistas, moldes de analogías y enlaces académicos
+    speech.js           transcripción (Web Speech API)
+    recorder.js         grabación con pausa, reanudación y reproducción
+    ui.js               utilidades de interfaz
+    knowledge.js        conexiones entre fichas, logros, rutas y estadísticas
+    viz.js              esfera, universo de disciplinas, mapa del conocimiento y gráficos
+    session.js          flujo de la sesión
+    views.js            inicio, explorar, biblioteca, mapa, glosario, progreso y ajustes
+    app.js              navegación, tema y arranque
+server/server.js        servidor local mínimo (solo archivos)
+scripts/check-topics.js revisa el banco de temas y las rutas
 ```
 
-- **La API key nunca llega al navegador.** Vive en `.env` y solo la usa el servidor.
-- El servidor no tiene dependencias, sirve los archivos estáticos y limita peticiones por IP.
+## Comandos
 
-## Qué hace cada modo
+- `npm run check:topics` — cuenta temas por disciplina, detecta repetidos y comprueba que las rutas usen temas del banco.
+- `npm run build:single` — genera `dist/mindverse.html`, un solo archivo para usar sin servidor.
 
-| Función | Modo demo (sin clave) | Con IA |
-|---|---|---|
-| Temas | Banco de 304 temas que nunca se repiten + 10 % de artículos aleatorios de Wikipedia («serendipia») | Igual que el demo por defecto (no gasta uso). Al agotarse, una consulta agrega ~38 temas nuevos sin repetir. Opcional: generar cada tema con IA |
-| Investigación | Búsqueda y resúmenes de Wikipedia + enlaces a Google Académico, SciELO, Britannica, PubMed, arXiv, SEP, SSRN | Respuesta con búsqueda web, separa hechos de hipótesis y lista las fuentes reales consultadas |
-| Pista | Señala conceptos clave que aún no están en tus notas | Pista contextual graduada (3 niveles) |
-| Explicar de otra manera | Muestra la definición de Wikipedia | Analogía en el estilo elegido + dónde falla la analogía |
-| Evaluación | Heurística: cobertura de conceptos, conectores lógicos, ejemplos, muletillas, ritmo. **No verifica precisión** y lo dice | Evaluación completa en 5 criterios, errores, omisiones y explicación complementaria |
+## Publicación
 
-## Sistema de variedad
-
-1. 19 familias de disciplinas con peso propio.
-2. Las disciplinas de tus últimas 4 sesiones casi no pueden salir (peso ×0,02 la última).
-3. Las que nunca exploraste o hace días que no ves pesan más.
-4. Nunca se repite un tema ya mostrado: los títulos vistos quedan en un historial.
-5. Cuando se acaban, con IA se agrega un lote de ~38 temas nuevos en una sola consulta; los temas usados se borran y solo queda su título.
-6. «Explorar otro tema» en el inicio te lleva a una disciplina que aún no exploraste.
-
-## Limitaciones conocidas
-
-- **Reconocimiento de voz:** depende del navegador. En Chrome el audio se procesa en servidores de Google. Puede confundir palabras técnicas.
-- **Recordatorio diario:** la notificación del navegador solo funciona con la app abierta. Para un aviso fiable usa el botón «Añadir a mi calendario (.ics)».
-- **Datos:** se guardan solo en tu navegador (localStorage). Usa «Exportar copia» en Ajustes.
-- **Modelo y herramienta de búsqueda:** `ANTHROPIC_MODEL` y `ANTHROPIC_WEB_SEARCH_TOOL` son configurables; verifica los valores vigentes en docs.claude.com. Si tu cuenta no tiene búsqueda web, pon `WEB_SEARCH=off`.
-- **Costo:** cada sesión con IA hace entre 3 y 8 llamadas a la API (tema, búsquedas, evaluación).
-
-## Versión para compartir por link (claude.ai)
-
-`npm run build:single` genera `dist/mindverse.html`. Publicado como página en claude.ai, la app detecta el entorno (`window.claude`) y cambia de motor:
-
-- **IA:** usa la capacidad `sample`, es decir, la cuenta de Claude de quien abre el link (se le pide permiso la primera vez). No necesita tu API key ni te cuesta a ti.
-- **Voz:** usa la capacidad `dictation` (Chrome o app de escritorio de Claude; no disponible para cuentas fuera de la organización de quien publica). Si no está, se escribe la explicación.
-- **Sin acceso a internet:** no hay Wikipedia ni búsqueda web. La investigación con IA responde con lo que sabe y dice dónde verificarlo.
-- **Descargas:** solo la copia `.json` de tus datos; el `.ics` no está permitido ahí.
-
-## Publicarlo en internet (opcional)
-
-Cualquier servicio que ejecute Node sirve (Render, Railway, Fly.io). Configura `ANTHROPIC_API_KEY` como variable de entorno del servicio, nunca en el código.
-
-`npm run build:single` genera `dist/mindverse.html`, una versión de un solo archivo que funciona en modo demo.
+Cada push a `main` publica `public/` en GitHub Pages con `.github/workflows/pages.yml`, que además agrega `?v=<commit>` a los CSS y JS para evitar versiones viejas en caché.

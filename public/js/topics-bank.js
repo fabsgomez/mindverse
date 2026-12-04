@@ -28,11 +28,6 @@ MV.FAMILIES = {
   lin: { name: 'Lingüística y etimología', color: '#FBBF24' },
 };
 
-// Tipos de tema que se sugieren a la IA para variar dentro de una disciplina
-MV.FACETS = ['un concepto poco conocido', 'una teoría', 'un descubrimiento', 'un personaje histórico',
-  'un invento', 'una paradoja', 'un evento histórico', 'una palabra o término raro', 'un experimento famoso',
-  'un fenómeno natural o social', 'un debate abierto', 'un error histórico de la ciencia'];
-
 MV.BANK = [
   // Física y astronomía
   { t: 'El gato de Schrödinger', f: 'fis', n: 2, w: 'Gato de Schrödinger', q: '¿Cómo puede un gato estar vivo y muerto al mismo tiempo?', g: ['¿Qué es la superposición cuántica?', '¿Qué intentaba demostrar Schrödinger con este experimento mental?', '¿Qué relación tiene con la interpretación de Copenhague?'], k: ['superposición', 'medición', 'observador', 'Copenhague', 'colapso', 'función de onda', 'experimento mental'] },

@@ -3,7 +3,7 @@
 //  1. Cada familia de disciplinas tiene un peso. Las usadas en las últimas sesiones casi no pueden
 //     salir; las que hace tiempo no aparecen (o nunca) pesan más.
 //  2. Dentro de la familia se elige un tema no visto. Si ya se agotó el banco, se usa
-//     «serendipia» (artículo aleatorio de Wikipedia) o la IA.
+//     «serendipia» (artículo aleatorio de Wikipedia).
 window.MV = window.MV || {};
 
 MV.variety = (() => {
@@ -17,10 +17,8 @@ MV.variety = (() => {
     return [...MV.BANK, ...extraTopics].filter((t) => !seen.has(norm(t.t)));
   }
   const remaining = () => unseen().length;
-  // Títulos que nunca deben volver a aparecer (para pedir lotes nuevos sin repetidos)
-  const allKnownTitles = () => [...new Set([...MV.BANK.map((t) => t.t), ...MV.store.get().extraTopics.map((t) => t.t), ...MV.store.get().seenTopics])];
 
-  // onlyWithTopics: solo familias que aún tienen temas sin ver (modo sin IA)
+  // onlyWithTopics: solo familias que aún tienen temas sin ver
   function familyWeights(excludeFamily, onlyWithTopics = false) {
     const { sessions } = MV.store.get();
     const left = {};
@@ -62,7 +60,5 @@ MV.variety = (() => {
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
-  const pickFacet = () => MV.FACETS[Math.floor(Math.random() * MV.FACETS.length)];
-
-  return { pickFamily, pickLocalTopic, pickFacet, familyWeights, remaining, allKnownTitles, norm };
+  return { pickFamily, pickLocalTopic, familyWeights, remaining, norm };
 })();
